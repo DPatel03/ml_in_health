@@ -41,6 +41,9 @@ def post(client: httpx.Client, query: str, var_id: str) -> dict | None:
     return None
 
 
+TRANSITIONS = ["phase1_to_phase2", "phase2_to_phase3", "phase3_to_approval"]
+
+
 def fetch_targets(drug_ids: list[str], workers: int = 20) -> dict[str, list[str]]:
     """drug_id (ChEMBL) -> list of Ensembl target ids."""
     out: dict[str, list[str]] = {}
@@ -87,7 +90,10 @@ def main() -> None:
     a.out.parent.mkdir(parents=True, exist_ok=True)
 
     t = pd.read_csv(a.transitions)
-    sub = t[(t.transition == "phase2_to_phase3") & t.in_v1_label_set
+    # all three transitions now, not just phase2_to_phase3 -- the Phase 1->2 and Phase 3->approval
+    # models need this feature too, and a drug's genetic-evidence score doesn't depend on which
+    # transition it's being scored for
+    sub = t[t.transition.isin(TRANSITIONS) & t.in_v1_label_set
             & (t.label.notna() | (t.outcome == "pending"))]
     drug_ids = sorted(sub[sub.drug_id.str.startswith("CHEMBL", na=False)].drug_id.unique())
     print(f"drugs needing a lookup: {len(drug_ids):,}")
@@ -96,21 +102,25 @@ def main() -> None:
         cache = json.loads(a.cache.read_text())
     else:
         cache = {}
+    drug_targets = cache.setdefault("drug_targets", {})
+    target_scores = cache.setdefault("target_scores", {})
 
-    if "drug_targets" not in cache:
-        print("fetching drug -> target mechanism-of-action data...")
-        cache["drug_targets"] = fetch_targets(drug_ids)
+    # incremental: only fetch drugs/targets not already in the cache from an earlier run, so
+    # widening the drug_id list (as this broadening just did) doesn't re-pull everything
+    missing_drugs = [d for d in drug_ids if d not in drug_targets]
+    if missing_drugs:
+        print(f"fetching drug -> target mechanism-of-action data for {len(missing_drugs):,} new drugs...")
+        drug_targets.update(fetch_targets(missing_drugs))
         a.cache.write_text(json.dumps(cache))
-    drug_targets = cache["drug_targets"]
 
     all_targets = sorted({tid for ts in drug_targets.values() for tid in ts})
     print(f"unique targets across all drugs: {len(all_targets):,}")
 
-    if "target_scores" not in cache:
-        print("fetching target -> genetic evidence scores...")
-        cache["target_scores"] = fetch_genetic_scores(all_targets)
+    missing_targets = [t_id for t_id in all_targets if t_id not in target_scores]
+    if missing_targets:
+        print(f"fetching target -> genetic evidence scores for {len(missing_targets):,} new targets...")
+        target_scores.update(fetch_genetic_scores(missing_targets))
         a.cache.write_text(json.dumps(cache))
-    target_scores = cache["target_scores"]
 
     rows = []
     for d in drug_ids:

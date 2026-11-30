@@ -30,8 +30,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 HERE = Path(__file__).resolve().parent
-TRANSITION = "phase2_to_phase3"
-BIO_RATE = 0.289  # BIO 2021, phase2_to_phase3, all indications -- LABEL_RULES.md
+TRANSITIONS = ["phase1_to_phase2", "phase2_to_phase3", "phase3_to_approval"]
+TRANSITION = "phase2_to_phase3"  # default; most functions below now take `transition` explicitly
 
 # num_facilities / num_countries dropped: AACT stores the final site/country list, not what was
 # registered when Phase 2 started, so they'd leak how the trial actually played out (Deep's note).
@@ -60,7 +60,7 @@ def make_placeholder_labels(features: pd.DataFrame, n: int = 1200, seed: int = 0
     entry_date = sample.start
     years_since = (pd.Timestamp("2024-01-01") - entry_date).dt.days / 365.25
     window_open = years_since >= 5
-    label = np.where(window_open, rng.binomial(1, BIO_RATE, len(sample)).astype(float), np.nan)
+    label = np.where(window_open, rng.binomial(1, 0.289, len(sample)).astype(float), np.nan)
     cohort = pd.cut(entry_date.dt.year, [2004, 2010, 2015, 2100], labels=["2005-2010", "2011-2015", "2016+"])
     areas = rng.choice(["Oncology", "Cardiovascular", "Neurology", "Unknown"], len(sample), p=[0.3, 0.2, 0.2, 0.3])
     return pd.DataFrame({
@@ -95,9 +95,10 @@ def build_sponsor_pool(features: pd.DataFrame, transitions: pd.DataFrame,
 
 
 def build_program_features(features: pd.DataFrame, transitions: pd.DataFrame,
-                            genetic_evidence: pd.Series | None = None) -> pd.DataFrame:
+                            genetic_evidence: pd.Series | None = None,
+                            transition: str = TRANSITION) -> pd.DataFrame:
     pool = build_sponsor_pool(features, transitions, genetic_evidence)
-    df = pool[pool.transition == TRANSITION].reset_index(drop=True)
+    df = pool[pool.transition == transition].reset_index(drop=True)
 
     # strict time split: train on entries up to 2015, test on 2016+, and keep every program of the
     # same drug on one side (LABEL_RULES.md #8). An older drug's 2016+ programs fit neither side,
@@ -126,10 +127,28 @@ def sponsor_track_record(df: pd.DataFrame) -> np.ndarray:
     return track_record
 
 
-def load_bio_area_rates(path: Path) -> pd.Series:
-    """BIO 2021 Phase 2 -> 3 rate per disease area: the phase x area table analysts actually use."""
+def load_bio_area_rates(path: Path, transition: str = TRANSITION) -> pd.Series:
+    """BIO 2021 rate per disease area for one transition -- the phase x area table analysts
+    actually use. Phase 3 -> approval isn't a single BIO step: BIO splits it at filing (Phase 3 ->
+    NDA, then NDA -> approval), so that case chains the two (LABEL_RULES.md: "we compare with
+    BIO's Phase 3 -> approval rate," computed the same way there)."""
     bio = pd.read_csv(path)
-    return bio[bio.transition == TRANSITION].set_index("disease_area").success_rate
+    if transition == "phase3_to_approval":
+        p3 = bio[bio.transition == "phase3_to_nda"].set_index("disease_area").success_rate
+        nda = bio[bio.transition == "nda_to_approval"].set_index("disease_area").success_rate
+        return (p3 * nda).round(3)
+    return bio[bio.transition == transition].set_index("disease_area").success_rate
+
+
+def load_bio_flat_rate(path: Path, transition: str = TRANSITION) -> float:
+    """BIO 2021's single "all indications" rate for one transition -- the flat benchmark."""
+    bio = pd.read_csv(path)
+    all_ind = bio[bio.disease_area == "All indications"]
+    if transition == "phase3_to_approval":
+        p3 = all_ind[all_ind.transition == "phase3_to_nda"].success_rate.iloc[0]
+        nda = all_ind[all_ind.transition == "nda_to_approval"].success_rate.iloc[0]
+        return round(p3 * nda, 3)
+    return all_ind[all_ind.transition == transition].success_rate.iloc[0]
 
 
 def clustered_bootstrap_ci(diff: np.ndarray, groups: np.ndarray, n_boot: int = N_BOOT,
@@ -163,22 +182,31 @@ def recalibrate(model: Pipeline, train: pd.DataFrame, raw_test_proba: np.ndarray
     return platt.predict_proba(logit(raw_test_proba).reshape(-1, 1))[:, 1]
 
 
-def make_model(kind: str) -> Pipeline:
+# LightGBM hyperparameters per transition, each chosen by 5-fold CV grid search on that
+# transition's train split only (never on test), over n_estimators x num_leaves x
+# min_child_samples x learning_rate. All three transitions, even the smaller Phase 1->2 (~1,100
+# training rows) and Phase 3->approval (~670), landed on similarly shallow trees -- little data
+# wants few leaves regardless of which transition it is.
+MODEL_PARAMS = {
+    "phase1_to_phase2": dict(n_estimators=100, num_leaves=4, min_child_samples=20, learning_rate=0.10, reg_lambda=1.0),
+    "phase2_to_phase3": dict(n_estimators=300, num_leaves=3, min_child_samples=40, learning_rate=0.10, reg_lambda=1.0),
+    "phase3_to_approval": dict(n_estimators=150, num_leaves=4, min_child_samples=20, learning_rate=0.05, reg_lambda=1.0),
+}
+
+
+def make_model(kind: str, transition: str = TRANSITION) -> Pipeline:
     pre = ColumnTransformer([
         ("num", Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]), NUMERIC),
         ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
     ])
-    # ~4,700 training rows is little data for gradient boosting; chosen by 5-fold CV grid search on
-    # train only, re-run after adding genetic_evidence_score (CV Brier 0.1885 vs 0.1911 for the
-    # pre-genetic-evidence tuning) -- this small a dataset wants very shallow trees either way
     clf = (LogisticRegression(max_iter=1000) if kind == "logistic" else
-           LGBMClassifier(n_estimators=300, num_leaves=3, min_child_samples=40, learning_rate=0.10,
-                           reg_lambda=1.0, verbosity=-1))
+           LGBMClassifier(**MODEL_PARAMS[transition], verbosity=-1))
     return Pipeline([("pre", pre), ("clf", clf)])
 
 
-def fit_and_evaluate(df: pd.DataFrame, bio_area_rates: pd.Series | None = None, model_kind: str = "logistic") -> dict:
-    model = make_model(model_kind)
+def fit_and_evaluate(df: pd.DataFrame, bio_area_rates: pd.Series | None = None, model_kind: str = "logistic",
+                      transition: str = TRANSITION, bio_flat_rate: float = 0.289) -> dict:
+    model = make_model(model_kind, transition)
 
     train, test = df[df.split == "train"], df[df.split == "test"]
     model.fit(train[NUMERIC + CATEGORICAL], train.label)
@@ -187,7 +215,7 @@ def fit_and_evaluate(df: pd.DataFrame, bio_area_rates: pd.Series | None = None, 
 
     raw_frac_pos, raw_mean_pred = calibration_curve(test.label, raw_proba, n_bins=5, strategy="quantile")
     frac_pos, mean_pred = calibration_curve(test.label, proba, n_bins=5, strategy="quantile")
-    bio_proba = np.full(len(test), BIO_RATE)
+    bio_proba = np.full(len(test), bio_flat_rate)
 
     # second baseline: our own training-years rate by disease area, not just BIO's one flat number
     area_rate = train.groupby("disease_area").label.mean()
@@ -197,7 +225,7 @@ def fit_and_evaluate(df: pd.DataFrame, bio_area_rates: pd.Series | None = None, 
     benchmarks = {"BIO flat rate": bio_proba, "train-years area rate": area_proba}
     if bio_area_rates is not None:
         # areas missing from BIO's table (e.g. Unknown) fall back to BIO's all-indications rate
-        benchmarks["BIO by area"] = test.disease_area.map(bio_area_rates).fillna(BIO_RATE).to_numpy()
+        benchmarks["BIO by area"] = test.disease_area.map(bio_area_rates).fillna(bio_flat_rate).to_numpy()
     y = test.label.to_numpy()
     model_sq_err = (proba - y) ** 2
     brier_model = model_sq_err.mean()
@@ -224,18 +252,18 @@ def fit_and_evaluate(df: pd.DataFrame, bio_area_rates: pd.Series | None = None, 
     }
 
 
-def plot_calibration(results: dict, out: Path, model_kind: str) -> None:
+def plot_calibration(results: dict, out: Path, model_kind: str, transition: str, bio_flat_rate: float) -> None:
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.plot([0, 1], [0, 1], "k--", linewidth=1, label="perfectly calibrated")
     raw_xs, raw_ys = zip(*results["calibration_curve_raw"])
     ax.plot(raw_xs, raw_ys, "o--", color="tab:gray", alpha=0.7, label="before recalibration")
     xs, ys = zip(*results["calibration_curve"])
     ax.plot(xs, ys, "o-", label=f"recalibrated ({model_kind})")
-    ax.plot(BIO_RATE, results["test_positive_rate"], "s", color="tab:orange", markersize=9,
-            label=f"BIO 2021 flat rate ({BIO_RATE})")
+    ax.plot(bio_flat_rate, results["test_positive_rate"], "s", color="tab:orange", markersize=9,
+            label=f"BIO 2021 flat rate ({bio_flat_rate})")
     ax.set_xlabel("Mean predicted probability")
     ax.set_ylabel("Observed advance rate")
-    ax.set_title("Phase 2 → 3: calibration, test cohort 2016+")
+    ax.set_title(f"{transition}: calibration, test cohort 2016+")
     ax.legend(loc="upper left", fontsize=8)
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
@@ -252,6 +280,7 @@ def main() -> None:
     p.add_argument("--genetic-evidence", type=Path,
                     default=HERE / "external" / "opentargets" / "genetic_evidence.csv")
     p.add_argument("--model", choices=["logistic", "lightgbm"], default="lightgbm")
+    p.add_argument("--transition", choices=TRANSITIONS, default="phase2_to_phase3")
     a = p.parse_args()
 
     features = pd.read_csv(a.features, parse_dates=["start"])
@@ -264,11 +293,13 @@ def main() -> None:
         transitions = make_placeholder_labels(features)
 
     genetic_evidence = load_genetic_evidence(a.genetic_evidence) if a.genetic_evidence.is_file() else None
-    df = build_program_features(features, transitions, genetic_evidence)
-    print(f"programs with features + label: {len(df):,} "
+    df = build_program_features(features, transitions, genetic_evidence, transition=a.transition)
+    print(f"{a.transition}: programs with features + label: {len(df):,} "
           f"(train {len(df[df.split == 'train']):,}, test {len(df[df.split == 'test']):,})")
 
-    results = fit_and_evaluate(df, load_bio_area_rates(a.bio), model_kind=a.model)
+    bio_flat_rate = load_bio_flat_rate(a.bio, a.transition)
+    results = fit_and_evaluate(df, load_bio_area_rates(a.bio, a.transition), model_kind=a.model,
+                                transition=a.transition, bio_flat_rate=bio_flat_rate)
     print(f"\nmodel={a.model} n_train={results['n_train']} n_test={results['n_test']} "
           f"test positive rate={results['test_positive_rate']:.3f}")
     print(f"Brier -- model: {results['brier_model']:.4f} (before recalibration: {results['brier_model_raw']:.4f})")
@@ -279,7 +310,8 @@ def main() -> None:
     print(f"Log loss -- model: {results['log_loss_model']:.4f}  area baseline: {results['log_loss_area']:.4f}")
     print("Train-years rate by disease area:", results["train_area_rates"])
     print("Calibration curve (mean predicted, observed fraction):", results["calibration_curve"])
-    plot_calibration(results, HERE / "output" / "model" / "calibration_phase2_to_phase3.png", a.model)
+    plot_calibration(results, HERE / "output" / "model" / f"calibration_{a.transition}.png", a.model,
+                      a.transition, bio_flat_rate)
 
 
 if __name__ == "__main__":

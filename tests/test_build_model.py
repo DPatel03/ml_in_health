@@ -70,6 +70,7 @@ def _split_inputs() -> tuple[pd.DataFrame, pd.DataFrame]:
     transitions = pd.DataFrame({
         "transition": "phase2_to_phase3",
         "drug_id": [r[0] for r in rows],
+        "drug_name": [f"drug-{r[0].lower()}" for r in rows],
         "entry_date": [D(f"{r[1]}-03-01") for r in rows],
         "entry_nct_id": [f"NCT{i}" for i in range(len(rows))],
         "next_date": pd.NaT,
@@ -77,13 +78,18 @@ def _split_inputs() -> tuple[pd.DataFrame, pd.DataFrame]:
         "label": [r[3] for r in rows],
         "window_years": 5,
     })
-    features = pd.DataFrame({"nct_id": transitions.entry_nct_id, "lead_sponsor_name": "Acme Pharmaceuticals, Inc."})
+    features = pd.DataFrame({
+        "nct_id": transitions.entry_nct_id,
+        "lead_sponsor_name": "Acme Pharmaceuticals, Inc.",
+        "primary_endpoint_type": "response",
+        "biomarker_selected": 0.0,
+    })
     return features, transitions
 
 
 def test_split_keeps_each_drug_on_one_side():
     features, transitions = _split_inputs()
-    df = bm.build_program_features(features, transitions, "phase2_to_phase3")
+    df = bm.build_program_features(features, transitions, "phase2_to_phase3", orphan_csv=None)
     got = {(d, y): s for d, y, s in zip(df.drug_id, df.entry_date.dt.year, df.split)}
     assert got == {("X", 2010): "train", ("Z", 2009): "train", ("Y", 2017): "test", ("Y", 2020): "test"}
     assert (df.sponsor == "acme").all()
@@ -92,7 +98,7 @@ def test_split_keeps_each_drug_on_one_side():
 def test_split_embargo_and_test_end():
     features, transitions = _split_inputs()
     df = bm.build_program_features(features, transitions, "phase2_to_phase3", train_end=2009, test_start=2016,
-                                   test_end=2018)
+                                   test_end=2018, orphan_csv=None)
     got = {(d, y): s for d, y, s in zip(df.drug_id, df.entry_date.dt.year, df.split)}
     assert got == {("Z", 2009): "train", ("Y", 2017): "test"}
 
@@ -142,3 +148,96 @@ def test_label_gap_covers_later_steps_and_missing_benchmarks_are_unreliable():
     got = max_label_gap("phase1_to_phase2", pd.Series(["A", "missing"]), gaps)
     assert got[0] == pytest.approx(0.2)
     assert not got[1] <= 0.05
+
+
+def test_classify_endpoint_priority():
+    from build_features import classify_endpoint
+
+    assert classify_endpoint("Overall Survival") == "survival"
+    assert classify_endpoint("Objective Response Rate (ORR)") == "response"
+    assert classify_endpoint("Dose-limiting toxicities") == "safety"
+    assert classify_endpoint("Change in blood pressure") == "other"
+
+
+def test_prior_phase_history_needs_trials_started_and_registered_before_entry():
+    features = pd.DataFrame({
+        "nct_id": ["N1", "N2", "N3", "N4", "N5"],
+        "phase": ["PHASE1", "PHASE1", "PHASE1", "PHASE2", "PHASE1/PHASE2"],
+        # N1 predates the 2005 label cutoff; N3 started early but was registered after E's entry
+        "start": [D("2003-01-01"), D("2009-01-01"), D("2008-01-01"), D("2006-01-01"), D("2013-01-01")],
+        "study_first_submitted_date": ["2003-02-01", "2009-02-01", "2013-01-01", "2006-02-01", "2013-02-01"],
+    })
+    trial_drugs = pd.DataFrame({"nct_id": ["N1", "N2", "N3", "N4", "N5"], "drug_id": ["D", "D", "E", "F", "F"]})
+    history = bm.drug_trial_history(features, trial_drugs)
+    targets = pd.DataFrame({
+        "transition": ["phase2_to_phase3", "phase2_to_phase3", "phase3_to_approval", "phase1_to_phase2"],
+        "drug_id": ["D", "E", "F", "D"],
+        "entry_date": [D("2007-01-01"), D("2012-01-01"), D("2012-01-01"), D("2003-01-01")],
+    })
+    got = bm.attach_prior_phase_features(targets, history).set_index(["transition", "drug_id"])
+    d = got.loc[("phase2_to_phase3", "D")]
+    assert d.has_prior_phase_history == 1.0 and d.years_since_prior_phase == pytest.approx(4.0, abs=0.01)
+    assert got.loc[("phase2_to_phase3", "E")].has_prior_phase_history == 0.0
+    # Phase 3 entry looks back at Phase 2 (incl. 1/2) only, and only trials started before entry
+    assert got.loc[("phase3_to_approval", "F")].years_since_prior_phase == pytest.approx(6.0, abs=0.01)
+    assert got.loc[("phase1_to_phase2", "D")].has_prior_phase_history == 0.0
+    assert "prior_phase_success" not in got.columns
+
+
+def test_missing_orphan_file_is_an_error_not_a_silent_zero(tmp_path):
+    programs = pd.DataFrame({"drug_name": ["x"], "entry_date": [D("2010-01-01")]})
+    with pytest.raises(FileNotFoundError):
+        bm.attach_orphan_designation(programs, tmp_path / "missing.csv")
+    assert bm.attach_orphan_designation(programs, None).has_orphan_designation.tolist() == [0.0]
+
+
+@pytest.mark.parametrize("criteria,expected", [
+    ("Inclusion Criteria:\n- Documented EGFR exon 19 deletion\nExclusion Criteria:\n- Pregnancy", True),
+    ("Inclusion Criteria:\n- HER2-positive breast cancer", True),
+    ("Inclusion Criteria: HER2-negative breast cancer", True),
+    ("Inclusion Criteria: EGFR mutation not required", False),
+    ("Inclusion Criteria: regardless of BRCA mutation status", False),
+    ("Inclusion Criteria: biomarker testing optional", False),
+    ("Inclusion Criteria: Age 18+\nExclusion: known BRCA mutation", False),
+    ("Inclusion Criteria: Age 18+\nExclusion Criteria\nBRCA mutation", False),
+    ("Inclusion Criteria: EGFR mutation not required; HER2-positive required", True),
+    ("Inclusion Criteria:\n- KRAS G12C mutation\n", True),
+    ("Inclusion Criteria:\n- eGFR >= 60 mL/min/1.73m2", False),
+    ("Inclusion Criteria:\n- EGFR >= 45 mL/min", False),
+    ("Inclusion Criteria:\n- Age 18+\nExclusion Criteria:\n- Positive for HIV\n- Known BRCA mutation", False),
+    ("Inclusion Criteria:\n- Alkaline phosphatase < 2.5 x ULN", False),
+    ("Inclusion Criteria:\n- Chronic HCV genotype 1 infection", False),
+])
+def test_biomarker_selection_reads_inclusion_criteria_only(criteria, expected):
+    from build_features import is_biomarker_selected
+
+    assert is_biomarker_selected(criteria) is expected
+
+
+def test_orphan_designation_requires_date_before_entry():
+    from build_designations import orphan_at_entry
+
+    designations = pd.DataFrame({
+        "generic_name": ["pembrolizumab", "pembrolizumab"],
+        "trade_name": ["Keytruda", None],
+        "designation_date": [pd.Timestamp("2013-01-01"), pd.Timestamp("2020-01-01")],
+        "withdrawn_date": [pd.NaT, pd.NaT],
+        "status": ["Designated", "Designated"],
+        "indication": ["melanoma", "later"],
+    })
+    names = pd.Series(["Keytruda", "Keytruda", "unknown-drug"])
+    entries = pd.Series([pd.Timestamp("2012-01-01"), pd.Timestamp("2015-01-01"), pd.Timestamp("2015-01-01")])
+    got = orphan_at_entry(names, entries, designations)
+    assert got.tolist() == [0.0, 1.0, 0.0]
+
+
+def test_orphan_withdrawal_does_not_cancel_other_active_designations():
+    from build_designations import orphan_at_entry
+    designations = pd.DataFrame({
+        "generic_name": ["drugx", "drugx"], "trade_name": [None, None],
+        "designation_date": [D("2000-01-01"), D("2004-01-01")],
+        "withdrawn_date": [D("2005-01-01"), pd.NaT],
+        "status": ["Designated/Designation Withdrawn or Revoked", "Designated"],
+    })
+    assert orphan_at_entry(pd.Series(["drugx"]), pd.Series([D("2010-01-01")]), designations).tolist() == [1.0]
+    assert orphan_at_entry(pd.Series(["drugx"]), pd.Series([D("2005-01-01")]), designations.iloc[:1]).tolist() == [0.0]

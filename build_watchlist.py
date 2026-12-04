@@ -25,7 +25,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from build_model import (HERE, NUMERIC, CATEGORICAL, build_sponsor_pool, default_kind, fit_calibrator,
+from build_model import (HERE, NUMERIC, CATEGORICAL, DEFAULT_TRIAL_DRUGS, attach_proposal_features,
+                         build_sponsor_pool, default_kind, drug_trial_history, fit_calibrator,
                          join_trial_features, load_bio_rates, log_odds, make_model, sponsor_track_record)
 from label_pipeline.labels import TRANSITIONS
 
@@ -92,13 +93,16 @@ def main() -> None:
     p.add_argument("--transitions", type=Path, default=HERE / "output" / "labels" / "transitions.csv")
     p.add_argument("--bio", type=Path, default=HERE / "external" / "bio" / "bio2021_phase_transitions.csv")
     p.add_argument("--genetic-evidence", type=Path, help="optional retrospective genetic scores")
+    p.add_argument("--orphan", type=Path, default=HERE / "external" / "fda_orphan" / "orphan_designations.csv")
+    p.add_argument("--trial-drugs", type=Path, default=DEFAULT_TRIAL_DRUGS)
     p.add_argument("--out-dir", type=Path, default=HERE / "output" / "model")
     p.add_argument("--top", type=int, default=20)
     a = p.parse_args()
 
     features = pd.read_csv(a.features, parse_dates=["start"], low_memory=False)
     transitions = pd.read_csv(a.transitions, parse_dates=["entry_date", "next_date"], low_memory=False)
-    sponsor_pool = build_sponsor_pool(features, transitions)
+    history = drug_trial_history(features, pd.read_csv(a.trial_drugs, usecols=["nct_id", "drug_id"]))
+    sponsor_pool = build_sponsor_pool(features, transitions, orphan_csv=a.orphan, history=history)
     numeric, scores = list(NUMERIC), None
     if a.genetic_evidence:
         scores = pd.read_csv(a.genetic_evidence).set_index("drug_id").genetic_evidence_score
@@ -118,6 +122,7 @@ def main() -> None:
     tables = []
     for t in TRANSITIONS:
         pending = build_pending_features(features, transitions, t)
+        pending = attach_proposal_features(pending, history, orphan_csv=a.orphan)
         pending["sponsor_track_record"] = sponsor_track_record(sponsor_pool, targets=pending)
         pending["has_sponsor_history"] = pending.sponsor_track_record.notna().astype(float)
         if scores is not None:

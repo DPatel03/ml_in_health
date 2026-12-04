@@ -22,16 +22,28 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from label_pipeline import bio
-from label_pipeline.labels import TRANSITIONS, window_end
+from label_pipeline.labels import PHASE2_ENTRY, TRANSITIONS, window_end
 
 HERE = Path(__file__).resolve().parent
 TITLES = {"phase1_to_phase2": "Phase 1 → 2", "phase2_to_phase3": "Phase 2 → 3",
           "phase3_to_approval": "Phase 3 → approval"}
 
-# Registry site counts and final enrollment can incorporate post-entry updates.
-NUMERIC = ["number_of_arms", "sponsor_track_record", "has_sponsor_history"]
-CATEGORICAL = ["phase", "allocation", "intervention_model", "masking", "disease_area", "primary_purpose"]
+# Registry site counts and final enrollment can incorporate post-entry updates, so they're left out.
+# Orphan designation and prior-phase history are dated before entry. Endpoint type and biomarker selection
+# come from the snapshot's current registry text, which sponsors can amend after the trial starts.
+NUMERIC = ["number_of_arms", "sponsor_track_record", "has_sponsor_history",
+           "biomarker_selected", "has_orphan_designation",
+           "years_since_prior_phase", "has_prior_phase_history"]
+CATEGORICAL = ["phase", "allocation", "intervention_model", "masking", "disease_area",
+               "primary_purpose", "primary_endpoint_type"]
 N_BOOT = 2000
+# AACT phases whose trials count as the step before each entry (Phase 1/2 is a Phase 2 entry, as in labels).
+PRIOR_PHASES = {
+    "phase2_to_phase3": ("PHASE1",),
+    "phase3_to_approval": PHASE2_ENTRY,
+}
+DEFAULT_TRIAL_DRUGS = HERE / "output" / "labels" / "trial_drugs.csv"
+DEFAULT_ORPHAN = HERE / "external" / "fda_orphan" / "orphan_designations.csv"
 # LightGBM hyperparameters per transition, each chosen by 5-fold CV on that step's training split. They were
 # tuned on the earlier v1 labels and have not been re-tuned on the cleaned ones.
 MODEL_PARAMS = {
@@ -74,19 +86,98 @@ def join_trial_features(features: pd.DataFrame, programs: pd.DataFrame) -> pd.Da
         raise ValueError("Missing entry trial features. Rebuild features from the same AACT snapshot.")
     df = df.drop(columns="_merge")
     df["sponsor"] = df.lead_sponsor_name.map(normalize_sponsor, na_action="ignore")
+    if "primary_endpoint_type" not in df.columns or "biomarker_selected" not in df.columns:
+        raise ValueError("Features CSV is missing proposal columns. Re-run build_features.py.")
+    df["primary_endpoint_type"] = df.primary_endpoint_type.fillna("other")
+    df["biomarker_selected"] = pd.to_numeric(df.biomarker_selected, errors="coerce").fillna(0.0)
     return df.sort_values("entry_date").reset_index(drop=True)
 
 
-def build_sponsor_pool(features: pd.DataFrame, transitions: pd.DataFrame) -> pd.DataFrame:
+def drug_trial_history(features: pd.DataFrame, trial_drugs: pd.DataFrame) -> pd.DataFrame:
+    """Every in-scope trial per drug with its phase, start and registration date. Unlike transitions.csv it
+    has no 2005 entry cutoff, so an early program's earlier phases aren't hidden."""
+    pairs = trial_drugs[["nct_id", "drug_id"]].drop_duplicates()
+    history = pairs.merge(features[["nct_id", "phase", "start", "study_first_submitted_date"]], on="nct_id")
+    history["registered"] = pd.to_datetime(history.study_first_submitted_date, errors="coerce")
+    return history.dropna(subset=["start", "registered"])[["drug_id", "phase", "start", "registered"]]
+
+
+def attach_prior_phase_features(targets: pd.DataFrame, history: pd.DataFrame | None) -> pd.DataFrame:
+    """Whether the drug had an earlier-phase trial before this entry, and years since the first one started.
+
+    A prior trial counts only if it had started and was registered on ClinicalTrials.gov before entry:
+    retrospective registration is more common for drugs that kept progressing. The prior step's success
+    rate isn't used: an outcome known before this entry is almost always a failure (a success would have
+    to precede the very entry being scored), so it mostly re-encodes the gap between phases.
+    """
+    out = targets.reset_index(drop=True).copy()
+    out["years_since_prior_phase"] = np.nan
+    out["has_prior_phase_history"] = 0.0
+    if history is None:
+        return out
+    for transition, phases in PRIOR_PHASES.items():
+        rows = out.loc[out.transition == transition, ["drug_id", "entry_date"]]
+        if rows.empty:
+            continue
+        prior = history[history.phase.isin(phases)]
+        pairs = rows.reset_index().merge(prior, on="drug_id")
+        pairs = pairs[(pairs.start < pairs.entry_date) & (pairs.registered < pairs.entry_date)]
+        first = pairs.groupby("index").start.min()
+        out.loc[first.index, "years_since_prior_phase"] = (out.entry_date[first.index] - first).dt.days / 365.25
+        out.loc[first.index, "has_prior_phase_history"] = 1.0
+    return out
+
+
+def attach_orphan_designation(targets: pd.DataFrame, orphan_csv: Path | None = DEFAULT_ORPHAN) -> pd.DataFrame:
+    """orphan_csv=None turns the feature off explicitly; a missing file or drug_name column is an error."""
+    out = targets.copy()
+    if orphan_csv is None:
+        out["has_orphan_designation"] = 0.0
+        return out
+    if not Path(orphan_csv).is_file():
+        raise FileNotFoundError(f"{orphan_csv} not found -- run build_designations.py --fetch first")
+    if "drug_name" not in out.columns:
+        raise ValueError("programs need a drug_name column to match orphan designations")
+    from build_designations import orphan_at_entry, parse_oopd_export
+
+    path = Path(orphan_csv)
+    raw = path.with_name("orphan_raw.xls")
+    designations = parse_oopd_export(raw) if raw.is_file() else pd.read_csv(
+        path, parse_dates=["designation_date", "withdrawn_date"])
+    if "generic_name" not in designations.columns:
+        # CSV still has the OOPD export headers
+        designations = designations.rename(columns={
+            "Generic Name": "generic_name", "Trade Name": "trade_name",
+            "Date Designated": "designation_date",
+            "Date Designation Withdrawn or Revoked": "withdrawn_date",
+            "Orphan Designation Status": "status",
+        })
+        designations["designation_date"] = pd.to_datetime(designations.designation_date, errors="coerce")
+        designations["withdrawn_date"] = pd.to_datetime(designations.withdrawn_date, errors="coerce")
+    out["has_orphan_designation"] = orphan_at_entry(out.drug_name, out.entry_date, designations).to_numpy()
+    return out
+
+
+def attach_proposal_features(df: pd.DataFrame, history: pd.DataFrame | None,
+                             orphan_csv: Path | None = DEFAULT_ORPHAN) -> pd.DataFrame:
+    return attach_orphan_designation(attach_prior_phase_features(df, history), orphan_csv)
+
+
+def build_sponsor_pool(features: pd.DataFrame, transitions: pd.DataFrame,
+                       orphan_csv: Path | None = DEFAULT_ORPHAN,
+                       history: pd.DataFrame | None = None) -> pd.DataFrame:
     pool = join_trial_features(features, transitions[transitions.in_v1_label_set & transitions.label.notna()])
+    pool = attach_proposal_features(pool, history, orphan_csv)
     pool["sponsor_track_record"] = sponsor_track_record(pool)
     pool["has_sponsor_history"] = pool.sponsor_track_record.notna().astype(float)
     return pool
 
 
 def build_program_features(features: pd.DataFrame, transitions: pd.DataFrame, transition: str,
-                           train_end: int = 2015, test_start: int = 2016, test_end: int | None = None) -> pd.DataFrame:
-    pool = build_sponsor_pool(features, transitions)
+                           train_end: int = 2015, test_start: int = 2016, test_end: int | None = None,
+                           orphan_csv: Path | None = DEFAULT_ORPHAN,
+                           history: pd.DataFrame | None = None) -> pd.DataFrame:
+    pool = build_sponsor_pool(features, transitions, orphan_csv, history)
     return split_programs(pool[pool.transition == transition].copy(), train_end, test_start, test_end)
 
 
@@ -158,7 +249,9 @@ def clustered_bootstrap_ci(diff: np.ndarray, groups: np.ndarray, n_boot: int = N
 
 
 def default_kind(transition: str) -> str:
-    return "lightgbm" if transition == "phase2_to_phase3" else "logistic"
+    # With the proposal feature set (endpoint, biomarker, orphan, prior-phase), LightGBM beats
+    # logistic on every step. Logistic remains available via --model logistic.
+    return "lightgbm"
 
 
 def make_model(kind: str, numeric: list[str] = NUMERIC, transition: str = "phase2_to_phase3") -> Pipeline:
@@ -214,7 +307,7 @@ def fit_and_evaluate(df: pd.DataFrame, bio_flat: float, bio_area: pd.Series, kin
         brier_bench = brier_score_loss(y, bench)
         lo, hi = clustered_bootstrap_ci(model_sq_err - (bench - y) ** 2, test.drug_id.to_numpy())
         vs[name] = {"brier": brier_bench, "skill": 1 - brier_model / brier_bench, "diff": brier_model - brier_bench,
-                    "diff_ci": (lo, hi)}
+                    "diff_ci": (lo, hi), "log_loss": log_loss(y, bench, labels=[0, 1])}
 
     return {
         "model": kind, "n_train": len(train), "n_test": len(test),
@@ -254,8 +347,8 @@ def results_rows(transition: str, r: dict) -> list[dict]:
     base = {"transition": transition, "model": r["model"], "n_train": r["n_train"], "n_test": r["n_test"],
             "train_years": "-".join(map(str, r["train_years"])), "test_years": "-".join(map(str, r["test_years"])),
             "train_rate": round(r["train_positive_rate"], 4), "test_rate": round(r["test_positive_rate"], 4),
-            "model_brier": round(r["brier_model"], 4)}
-    return [{**base, "benchmark": name, "benchmark_brier": round(v["brier"], 4), "skill": round(v["skill"], 4),
+            "model_brier": round(r["brier_model"], 4), "model_log_loss": round(r["log_loss_model"], 4)}
+    return [{**base, "benchmark": name, "benchmark_brier": round(v["brier"], 4), "benchmark_log_loss": round(v["log_loss"], 4), "skill": round(v["skill"], 4),
              "model_minus_benchmark": round(v["diff"], 4), "ci_low": round(v["diff_ci"][0], 4),
              "ci_high": round(v["diff_ci"][1], 4)} for name, v in r["vs_benchmarks"].items()]
 
@@ -280,6 +373,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--bio", type=Path, default=HERE / "external" / "bio" / "bio2021_phase_transitions.csv")
     p.add_argument("--model", choices=["logistic", "lightgbm"], help="override the default for the selected steps")
     p.add_argument("--genetic-evidence", type=Path, help="optional retrospective genetic scores")
+    p.add_argument("--orphan", type=Path, default=DEFAULT_ORPHAN,
+                   help="FDA orphan designation CSV from build_designations.py")
+    p.add_argument("--trial-drugs", type=Path, default=DEFAULT_TRIAL_DRUGS,
+                   help="trial -> drug map from build_labels.py, for prior-phase history")
     p.add_argument("--out-dir", type=Path, default=HERE / "output" / "model")
     p.add_argument("--transition", choices=TRANSITIONS, action="append",
                    help="step to model (repeatable); default: all three")
@@ -296,15 +393,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     a = parse_args(argv)
-    for path, maker in [(a.features, "build_features.py"), (a.transitions, "build_labels.py"), (a.bio, "build_labels.py")]:
+    for path, maker in [(a.features, "build_features.py"), (a.transitions, "build_labels.py"), (a.bio, "build_labels.py"),
+                        (a.trial_drugs, "build_labels.py"), (a.orphan, "build_designations.py --fetch")]:
         if not path.is_file():
             print(f"error: {path} not found -- run {maker} first", file=sys.stderr)
             return 1
     features = pd.read_csv(a.features, parse_dates=["start"], low_memory=False)
     transitions = pd.read_csv(a.transitions, parse_dates=["entry_date", "next_date"], low_memory=False)
+    history = drug_trial_history(features, pd.read_csv(a.trial_drugs, usecols=["nct_id", "drug_id"]))
     a.out_dir.mkdir(parents=True, exist_ok=True)
 
-    pool = build_sponsor_pool(features, transitions)
+    pool = build_sponsor_pool(features, transitions, orphan_csv=a.orphan, history=history)
     rows = []
     for transition in dict.fromkeys(a.transition or TRANSITIONS):
         df = split_programs(pool[pool.transition == transition].copy(), a.train_end, a.test_start, a.test_end)

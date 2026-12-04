@@ -9,6 +9,7 @@ external/drugsatfda/
 external/chembl/
 external/bio/*.pdf
 external/opentargets/_raw_cache.json
+external/fda_orphan/orphan_raw.xls
 
 # Python, editors, OS
 __pycache__/

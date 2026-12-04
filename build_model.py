@@ -32,6 +32,13 @@ TITLES = {"phase1_to_phase2": "Phase 1 → 2", "phase2_to_phase3": "Phase 2 → 
 NUMERIC = ["number_of_arms", "sponsor_track_record", "has_sponsor_history"]
 CATEGORICAL = ["phase", "allocation", "intervention_model", "masking", "disease_area", "primary_purpose"]
 N_BOOT = 2000
+# LightGBM hyperparameters per transition, each chosen by 5-fold CV on that step's training split. They were
+# tuned on the earlier v1 labels and have not been re-tuned on the cleaned ones.
+MODEL_PARAMS = {
+    "phase1_to_phase2": dict(n_estimators=100, num_leaves=4, min_child_samples=20, learning_rate=0.10),
+    "phase2_to_phase3": dict(n_estimators=300, num_leaves=3, min_child_samples=40, learning_rate=0.10),
+    "phase3_to_approval": dict(n_estimators=150, num_leaves=4, min_child_samples=20, learning_rate=0.05),
+}
 # Pseudo-programs pulling a sponsor's track record toward the market-wide rate, so a sponsor with one or two
 # closed programs doesn't score 0% or 100%. Validation Brier (train <= 2012, validate 2013-15) is flat for
 # k = 0-20, so this is a guard against extremes, not a tuned value.
@@ -150,14 +157,17 @@ def clustered_bootstrap_ci(diff: np.ndarray, groups: np.ndarray, n_boot: int = N
     return tuple(np.percentile(means, [2.5, 97.5]))
 
 
-def make_model(kind: str, numeric: list[str] = NUMERIC) -> Pipeline:
+def default_kind(transition: str) -> str:
+    return "lightgbm" if transition == "phase2_to_phase3" else "logistic"
+
+
+def make_model(kind: str, numeric: list[str] = NUMERIC, transition: str = "phase2_to_phase3") -> Pipeline:
     pre = ColumnTransformer([
         ("num", Pipeline([("impute", SimpleImputer(strategy="median", keep_empty_features=True)), ("scale", StandardScaler())]), numeric),
         ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
     ])
     clf = (LogisticRegression(max_iter=1000) if kind == "logistic" else
-           LGBMClassifier(n_estimators=300, num_leaves=3, min_child_samples=40, learning_rate=0.10,
-                           reg_lambda=1.0, verbosity=-1, n_jobs=1, random_state=0))
+           LGBMClassifier(**MODEL_PARAMS[transition], reg_lambda=1.0, verbosity=-1, n_jobs=1, random_state=0))
     return Pipeline([("pre", pre), ("clf", clf)])
 
 
@@ -174,10 +184,11 @@ def fit_calibrator(model: Pipeline, train: pd.DataFrame, columns: list[str]) -> 
     return LogisticRegression().fit(log_odds(oof[recent]), train.label[recent])
 
 
-def fit_and_evaluate(df: pd.DataFrame, bio_flat: float, bio_area: pd.Series, kind: str = "logistic") -> dict:
+def fit_and_evaluate(df: pd.DataFrame, bio_flat: float, bio_area: pd.Series, kind: str = "logistic",
+                     transition: str = "phase2_to_phase3") -> dict:
     numeric = NUMERIC + (["genetic_evidence_score"] if "genetic_evidence_score" in df else [])
     columns = numeric + CATEGORICAL
-    model = make_model(kind, numeric)
+    model = make_model(kind, numeric, transition)
     train, test = df[df.split == "train"], df[df.split == "test"]
     if train.label.nunique() < 2 or test.empty:
         raise ValueError(f"not enough data to fit: {len(train)} train / {len(test)} test rows")
@@ -268,7 +279,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--transitions", type=Path, default=HERE / "output" / "labels" / "transitions.csv")
     p.add_argument("--bio", type=Path, default=HERE / "external" / "bio" / "bio2021_phase_transitions.csv")
     p.add_argument("--model", choices=["logistic", "lightgbm"], help="override the default for the selected steps")
-    p.add_argument("--genetic-evidence", type=Path, help="optional retrospective Phase 2 feature CSV")
+    p.add_argument("--genetic-evidence", type=Path, help="optional retrospective genetic scores")
     p.add_argument("--out-dir", type=Path, default=HERE / "output" / "model")
     p.add_argument("--transition", choices=TRANSITIONS, action="append",
                    help="step to model (repeatable); default: all three")
@@ -297,12 +308,12 @@ def main(argv: list[str] | None = None) -> int:
     rows = []
     for transition in dict.fromkeys(a.transition or TRANSITIONS):
         df = split_programs(pool[pool.transition == transition].copy(), a.train_end, a.test_start, a.test_end)
-        kind = a.model or ("lightgbm" if transition == TRANSITIONS[1] else "logistic")
-        if a.genetic_evidence and transition == TRANSITIONS[1]:
+        kind = a.model or default_kind(transition)
+        if a.genetic_evidence:
             scores = pd.read_csv(a.genetic_evidence).set_index("drug_id").genetic_evidence_score
             df["genetic_evidence_score"] = df.drug_id.map(scores)
         try:
-            results = fit_and_evaluate(df, *load_bio_rates(a.bio, transition), kind=kind)
+            results = fit_and_evaluate(df, *load_bio_rates(a.bio, transition), kind=kind, transition=transition)
         except ValueError as exc:
             print(f"error: {TITLES[transition]}: {exc}", file=sys.stderr)
             return 1

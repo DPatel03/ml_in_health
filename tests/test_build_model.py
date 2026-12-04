@@ -120,3 +120,25 @@ def test_watchlist_excludes_already_observed_phase3():
     transitions.loc[0, "next_date"] = pd.NaT
     pending = build_pending_features(features, transitions)
     assert pending.entry_nct_id.tolist() == [features.nct_id.iat[0]]
+
+
+def test_chain_forward_multiplies_only_later_steps():
+    from build_watchlist import chain_forward
+
+    rates = {"phase1_to_phase2": pd.Series({"A": 0.9}), "phase2_to_phase3": pd.Series({"A": 0.5}),
+             "phase3_to_approval": pd.Series({"A": 0.4})}
+    flat = {"phase1_to_phase2": 0.9, "phase2_to_phase3": 0.3, "phase3_to_approval": 0.2}
+    area = pd.Series(["A", "missing"])
+    assert chain_forward("phase1_to_phase2", area, rates, flat) == pytest.approx([0.2, 0.06])
+    assert chain_forward("phase2_to_phase3", area, rates, flat) == pytest.approx([0.4, 0.2])
+    assert chain_forward("phase3_to_approval", area, rates, flat) == pytest.approx([1.0, 1.0])
+
+
+def test_label_gap_covers_later_steps_and_missing_benchmarks_are_unreliable():
+    from build_watchlist import max_label_gap
+
+    gaps = {"phase1_to_phase2": pd.Series({"A": 0.01}), "phase2_to_phase3": pd.Series({"A": -0.02}),
+            "phase3_to_approval": pd.Series({"A": -0.2})}
+    got = max_label_gap("phase1_to_phase2", pd.Series(["A", "missing"]), gaps)
+    assert got[0] == pytest.approx(0.2)
+    assert not got[1] <= 0.05

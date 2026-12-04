@@ -32,7 +32,7 @@ The models use trial design, disease area and the sponsor's history available at
 
 Lower Brier scores mean that the predicted probabilities were closer to the observed outcomes. The Phase 2 model's error difference against BIO by area was −0.0144 (95% interval −0.0207 to −0.0083, resampling whole drugs). Its advantage over disease-area rates calculated from our own training data was smaller and uncertain. For Phase 3 the interval also spans zero. See [all benchmark results](output/model/baseline_results.csv).
 
-Sponsor history includes all three transitions. Both successes and failures enter the history after the full window closes. The Phase 2 calibrator uses out-of-fold training predictions with each drug kept in one fold. Final enrollment and site counts are excluded as model inputs. The primary evaluation also excludes the modern Open Targets genetic snapshot because its scores were unavailable at historical trial entry. For a separate retrospective comparison:
+Sponsor history includes all three transitions. Both successes and failures enter the history after the full window closes. The Phase 2 calibrator uses out-of-fold training predictions with each drug kept in one fold. Final enrollment and site counts are excluded as model inputs. The primary evaluation also excludes the modern Open Targets genetic snapshot because its scores were unavailable at historical trial entry. The scores can be added to any step for a separate retrospective comparison, for example:
 
 ```bash
 python3 build_model.py --transition phase2_to_phase3 --genetic-evidence external/opentargets/genetic_evidence.csv --out-dir /tmp/phase2-genetic
@@ -49,6 +49,10 @@ The valuation example holds the BIO Phase 3 → approval rate and a hypothetical
 | Givastomig, oncology | 24.6% | 26.8% | $108.0M | $117.6M |
 | Lutikizumab, autoimmune | 31.4% | 25.1% | $192.9M | $154.2M |
 
+**Chained watchlist.** [watchlist_all_transitions.csv](output/model/watchlist_all_transitions.csv) scores all 995 unresolved programs (50 at Phase 1 → 2, 554 at Phase 2 → 3, 391 at Phase 3 → approval) and carries each through to approval. The pending step uses the model evaluated above for that step. Later steps use our own disease-area rates, against a BIO chain built from BIO's rates. A row is `reliable` only if our rate is within five points of BIO's at the pending step and every later step, which leaves 263 rows. A drug can appear at more than one step. The Phase 1 and Phase 3 models did not beat BIO by area on the test set, so divergences at those steps are exploratory and should not be read as mispricing.
+
+Using our Phase 3 → approval area rate as well, the chained values are $111.0M for givastomig (reliable) and $130.0M for lutikizumab (not reliable: our autoimmune Phase 3 → approval or Phase 2 → 3 rate is more than five points from BIO).
+
 The program-level records are in the [watchlist](output/model/watchlist_phase2_to_phase3.csv) and [valuation examples](output/model/rnpv_illustration.csv).
 
 ## Repo layout
@@ -61,7 +65,7 @@ The program-level records are in the [watchlist](output/model/watchlist_phase2_t
 | `output/labels/` | Label table (`transitions.csv`), drug IDs per trial (`trial_drugs.csv`), comparison tables and `summary.json` |
 | `build_features.py` | Trial-design features from AACT |
 | `build_model.py` | Trains and evaluates one model per transition |
-| `build_watchlist.py` | Scores pending programs for the mispricing watchlist |
+| `build_watchlist.py` | Scores pending programs at all three steps and chains them to approval |
 | `build_rnpv.py` | Illustrative rNPV swap on two real pending programs |
 | `build_genetic_evidence.py` | Open Targets genetic-evidence feature, cached in `external/opentargets/` |
 | `output/model/` | Feature table, test results, calibration plots and watchlist |
@@ -90,7 +94,7 @@ pip install -r requirements.txt
 python3 build_labels.py     # builds output/labels/ (~30 s)
 python3 build_features.py   # builds output/model/trial_design_features.csv
 python3 build_model.py      # trains all three models and writes results and calibration plots
-python3 build_watchlist.py  # scores pending programs, writes output/model/watchlist_phase2_to_phase3.csv
+python3 build_watchlist.py  # scores pending programs, writes watchlist_phase2_to_phase3.csv and watchlist_all_transitions.csv
 python3 build_rnpv.py       # rNPV illustration, writes output/model/rnpv_illustration.csv
 python3 -m pytest           # tests (no data needed)
 ```

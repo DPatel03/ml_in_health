@@ -17,13 +17,16 @@ from .areas import area_for
 
 TRANSITIONS = ("phase1_to_phase2", "phase2_to_phase3", "phase3_to_approval")
 PHASE2_ENTRY = ("PHASE1/PHASE2", "PHASE2")
+# BIO tracks therapeutic development programs. Diagnostic / basic-science / supportive trials are left out of
+# the v1 label set; missing purpose (common on older registrations) is kept.
+V1_PURPOSES = frozenset({"TREATMENT", "PREVENTION"})
 
 
 class Outcome(str, Enum):
     ADVANCED = "advanced"
     NOT_ADVANCED = "not_advanced"
     PENDING = "pending"            # window hasn't closed yet: no label, these feed the watchlist
-    ALREADY_PAST = "already_past"  # next step started before the first registered trial of this phase
+    ALREADY_PAST = "already_past"  # next step started on or before the first registered trial of this phase
 
 
 @dataclass(frozen=True)
@@ -37,12 +40,21 @@ class LabelConfig:
         return self.window_years + (self.approval_extra_years if transition == TRANSITIONS[2] else 0)
 
 
+def window_end(entry: pd.Series, years: pd.Series) -> pd.Series:
+    deadline = entry.copy()
+    for duration in years.unique():
+        mask = years == duration
+        deadline.loc[mask] = entry[mask] + pd.DateOffset(years=int(duration))
+    return deadline
+
+
 def classify(entry: pd.Series, nxt: pd.Series, years: pd.Series, snapshot: pd.Timestamp) -> pd.Series:
-    deadline = pd.Series([e + pd.DateOffset(years=int(y)) for e, y in zip(entry, years)], index=entry.index)
+    deadline = window_end(entry, years)
     # A program whose window is still open gets no label even if it already advanced; labelling only the
-    # early successes would bias recent cohorts upward.
+    # early successes would bias recent cohorts upward. A next step on the entry date itself is already past:
+    # the outcome is known the moment the program enters, so there's nothing to predict.
     out = np.select(
-        [nxt.notna() & (nxt < entry), deadline > snapshot, nxt.notna() & (nxt <= deadline)],
+        [nxt.notna() & (nxt <= entry), deadline > snapshot, nxt.notna() & (nxt <= deadline)],
         [Outcome.ALREADY_PAST.value, Outcome.PENDING.value, Outcome.ADVANCED.value],
         default=Outcome.NOT_ADVANCED.value,
     )
@@ -54,8 +66,10 @@ def apply_window(transitions: pd.DataFrame, cfg: LabelConfig) -> pd.DataFrame:
     df["window_years"] = df.transition.map(cfg.years_for)
     df["outcome"] = classify(df.entry_date, df.next_date, df.window_years, cfg.snapshot)
     df["label"] = df.outcome.map({Outcome.ADVANCED.value: 1.0, Outcome.NOT_ADVANCED.value: 0.0})
-    df["cohort"] = pd.cut(df.entry_date.dt.year, [cfg.first_entry_year - 1, 2010, 2015, 2100],
-                          labels=[f"{cfg.first_entry_year}-2010", "2011-2015", "2016+"])
+    year = df.entry_date.dt.year
+    breaks = [cfg.first_entry_year - 1, *(end for end in (2010, 2015) if end >= cfg.first_entry_year), np.inf]
+    names = [f"{int(lo) + 1}-{int(hi)}" for lo, hi in zip(breaks, breaks[1:]) if np.isfinite(hi)]
+    df["cohort"] = pd.cut(year, breaks, labels=[*names, f"{int(breaks[-2]) + 1}+"])
     return df
 
 
@@ -75,9 +89,40 @@ def _entry_trial(trials: pd.DataFrame, keys: list[str]) -> pd.Series:
     return trials.sort_values(["start", "nct_id"]).groupby(keys).nct_id.first()
 
 
+def _at_entry(trials: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
+    """Trials registered on each program's entry date. Program attributes (US site, disease area) come only from
+    these, so later trials can't decide which programs make the label set or what they look like at entry."""
+    return trials[trials.start == trials.groupby(keys).start.transform("min")].sort_values("nct_id")
+
+
 def _mode_area(areas: pd.Series) -> str:
     known = areas[areas != "Unknown"]
     return known.mode().iat[0] if len(known) else "Unknown"
+
+
+def _purpose_ok(purpose: object) -> bool:
+    """Missing purpose (older CT.gov rows) is kept; explicit non-therapeutic purposes are not."""
+    if purpose is None or (isinstance(purpose, float) and np.isnan(purpose)):
+        return True
+    if not isinstance(purpose, str) or not purpose.strip():
+        return True
+    return purpose in V1_PURPOSES
+
+
+def _collapse_phase2_to_area(mesh_rows: pd.DataFrame) -> pd.DataFrame:
+    """One Phase 2 -> 3 program per drug x BIO disease area.
+
+    MeSH-level rows over-count oncology basket trials (one trial -> dozens of tumor terms). Keep the
+    earliest entry trial in the area and the earliest Phase 3 match across that area's MeSH rows.
+    """
+    if mesh_rows.empty:
+        return mesh_rows.iloc[0:0].copy()
+    rows = mesh_rows.sort_values(["drug_id", "area", "entry_date", "entry_nct_id", "mesh_term"])
+    keys = ["drug_id", "area"]
+    same_day = rows[rows.entry_date == rows.groupby(keys).entry_date.transform("min")].copy()
+    same_day["entry_has_us_site"] = same_day.groupby(keys).entry_has_us_site.transform("any")
+    entry = same_day.drop_duplicates(keys)
+    return entry.drop(columns="next_mesh").merge(rows.groupby(keys).next_mesh.min(), on=keys)
 
 
 def build_transitions(trial_drugs: pd.DataFrame, aact: AactTables, approvals: pd.Series,
@@ -85,8 +130,9 @@ def build_transitions(trial_drugs: pd.DataFrame, aact: AactTables, approvals: pd
     """All programs entering Phase 1, 2 or 3, with entry_date and next_date (earliest qualifying next step)."""
     t = trial_drugs[["nct_id", "drug_id", "drug_name"]].merge(aact.trials, on="nct_id")
     listed, anc, ancestors_of = _trial_terms(aact)
-    t["area"] = [area_for(listed.get(n, set()) | anc.get(n, set())) for n in t.nct_id]
+    t["area"] = [area_for(listed.get(n, set()), anc.get(n, set())) for n in t.nct_id]
 
+    approvals = approvals[approvals <= aact.snapshot]
     first_trial = t.groupby("drug_id").start.min()
     approval = approvals.reindex(first_trial.index)
     lifecycle = set(first_trial.index[approval.notna() & (approval <= first_trial)])
@@ -96,22 +142,29 @@ def build_transitions(trial_drugs: pd.DataFrame, aact: AactTables, approvals: pd
     frames = []
 
     # Phase 1 -> 2, per drug: Phase 1 is often in healthy volunteers, so it has no reliable disease.
+    # Only pure PHASE1 starts here; PHASE1/PHASE2 is a Phase 2 entry (BIO's convention).
     p1 = t[t.phase == "PHASE1"]
-    e1 = p1.groupby("drug_id").agg(entry_date=("start", "min"), area=("area", _mode_area),
-                                   entry_has_us_site=("has_us_site", "any"))
+    e1 = _at_entry(p1, ["drug_id"]).groupby("drug_id").agg(
+        entry_date=("start", "min"), area=("area", _mode_area),
+        entry_has_us_site=("has_us_site", "any"), entry_primary_purpose=("primary_purpose", lambda v: v.iloc[0]),
+    )
     e1["entry_nct_id"] = _entry_trial(p1, ["drug_id"])
     reach2 = t[t.level >= 2].groupby("drug_id").start.min()
     frames.append(e1.assign(transition=TRANSITIONS[0], mesh_term="", next_date=reach2.reindex(e1.index)))
 
-    # Phase 2 -> 3, per drug + disease: Phase 3 counts if it shares the MeSH term, or one is the other's ancestor.
+    # Phase 2 -> 3: collapse MeSH rows to drug x BIO disease area. Phase 3 counts if (a) MeSH/ancestor
+    # match on any term in the area, or (b) the Phase 3 trial itself maps to the same BIO area.
+    # (b) recovers matches that (a) misses because ancestors_of only covers ~57% of listed terms.
+    # FDA approval is NOT used: Drugs@FDA has no indication field.
     p2 = t[t.phase.isin(PHASE2_ENTRY)]
     p2_terms = pd.DataFrame(
-        [(d, m, n, s, us) for d, n, s, us in zip(p2.drug_id, p2.nct_id, p2.start, p2.has_us_site)
+        [(d, m, n, s, us, pur) for d, n, s, us, pur in
+         zip(p2.drug_id, p2.nct_id, p2.start, p2.has_us_site, p2.primary_purpose)
          for m in listed.get(n, ())],
-        columns=["drug_id", "mesh_term", "nct_id", "start", "has_us_site"])
-    e2 = (p2_terms.groupby(["drug_id", "mesh_term"])
-          .agg(entry_date=("start", "min"), entry_has_us_site=("has_us_site", "any")).reset_index())
-    # per disease, so a drug tested in several diseases gets the right Phase 2 trial on each row
+        columns=["drug_id", "mesh_term", "nct_id", "start", "has_us_site", "primary_purpose"])
+    e2 = (_at_entry(p2_terms, ["drug_id", "mesh_term"]).groupby(["drug_id", "mesh_term"])
+          .agg(entry_date=("start", "min"), entry_has_us_site=("has_us_site", "any"),
+               entry_primary_purpose=("primary_purpose", lambda v: v.iloc[0])).reset_index())
     e2["entry_nct_id"] = (_entry_trial(p2_terms, ["drug_id", "mesh_term"])
                           .reindex(pd.MultiIndex.from_frame(e2[["drug_id", "mesh_term"]])).to_numpy())
     p3_by_drug: dict[str, list[tuple[pd.Timestamp, set[str], set[str]]]] = defaultdict(list)
@@ -119,35 +172,60 @@ def build_transitions(trial_drugs: pd.DataFrame, aact: AactTables, approvals: pd
     for d, n, s in zip(p3.drug_id, p3.nct_id, p3.start):
         p3_by_drug[d].append((s, listed.get(n, set()), anc.get(n, set())))
 
-    def next_p3(drug: str, term: str) -> pd.Timestamp:
+    def next_p3_mesh(drug: str, term: str) -> pd.Timestamp:
         broader = ancestors_of.get(term, set())
         starts = [s for s, lst, a in p3_by_drug.get(drug, ()) if term in lst or term in a or lst & broader]
         return min(starts) if starts else pd.NaT
 
-    e2["next_p3"] = [next_p3(d, m) for d, m in zip(e2.drug_id, e2.mesh_term)]
-    # an approval inside the window also counts as getting past Phase 2 (e.g. accelerated approval on Phase 2 data)
-    appr = e2.drug_id.map(approval)
-    appr = appr.where(appr >= e2.entry_date)
-    e2["next_date"] = e2[["next_p3"]].assign(appr=appr).min(axis=1)
-    e2["area"] = [area_for({m} | ancestors_of.get(m, set())) for m in e2.mesh_term]
-    frames.append(e2.drop(columns="next_p3").set_index("drug_id").assign(transition=TRANSITIONS[1]))
+    e2["next_mesh"] = [next_p3_mesh(d, m) for d, m in zip(e2.drug_id, e2.mesh_term)]
+    e2["area"] = [area_for({m}, ancestors_of.get(m, set())) for m in e2.mesh_term]
+    n_mesh_programs = len(e2)
+    e2 = _collapse_phase2_to_area(e2)
+    # A basket trial may explicitly study more than one area. A catch-all category
+    # alone is insufficient evidence that two indications are related.
+    p3_by_area = {}
+    for drug, nct, start, trial_area in zip(p3.drug_id, p3.nct_id, p3.start, p3.area):
+        areas = {area_for({term}, ancestors_of.get(term, set())) for term in listed.get(nct, ())}
+        for area in (areas | {trial_area}) - {"Unknown", "Others"}:
+            key = (drug, area)
+            if key not in p3_by_area or start < p3_by_area[key]:
+                p3_by_area[key] = start
+    next_area = pd.Series([p3_by_area.get((d, a), pd.NaT) for d, a in zip(e2.drug_id, e2.area)],
+                          index=e2.index, dtype="datetime64[ns]")
+    e2["next_date"] = pd.concat([e2["next_mesh"], next_area], axis=1).min(axis=1)
+    frames.append(e2.drop(columns="next_mesh").set_index("drug_id").assign(transition=TRANSITIONS[1]))
 
     # Phase 3 -> FDA approval, per drug: Drugs@FDA has no indication field.
-    p3e = p3.groupby("drug_id").agg(entry_date=("start", "min"), area=("area", _mode_area),
-                                    entry_has_us_site=("has_us_site", "any"))
+    p3e = _at_entry(p3, ["drug_id"]).groupby("drug_id").agg(
+        entry_date=("start", "min"), area=("area", _mode_area),
+        entry_has_us_site=("has_us_site", "any"), entry_primary_purpose=("primary_purpose", lambda v: v.iloc[0]),
+    )
     p3e["entry_nct_id"] = _entry_trial(p3, ["drug_id"])
     frames.append(p3e.assign(transition=TRANSITIONS[2], mesh_term="", next_date=approval.reindex(p3e.index)))
 
-    out = pd.concat(frames).rename_axis("drug_id").reset_index()
+    populated = [f for f in frames if not f.empty]
+    out = pd.concat(populated or [frames[0].iloc[:0]]).rename_axis("drug_id").reset_index()
+    out["entry_date"] = pd.to_datetime(out.entry_date)
+    out["next_date"] = pd.to_datetime(out.next_date)
     out["drug_name"] = out.drug_id.map(names)
     # Drugs known only by a code or bare name can't be followed across trials or found in Drugs@FDA,
     # so their "failures" are mostly linking failures.
-    out["identified"] = out.drug_id.str.startswith(("CHEMBL", "FDA:"))
-    out["in_v1_label_set"] = out.identified & out.entry_has_us_site
+    out["identified"] = out.drug_id.astype(str).str.startswith(("CHEMBL", "FDA:"))
+    purpose_ok = out.entry_primary_purpose.map(_purpose_ok)
+    out["in_v1_label_set"] = out.identified & out.entry_has_us_site & purpose_ok
     out = out[out.entry_date.dt.year >= first_entry_year]
-    stats = {"drugs_in_scope": int(names.size), "drugs_excluded_already_approved": len(lifecycle)}
+    # AACT free text occasionally carries NULs / control chars that break the CSV round-trip.
+    for col in ("drug_name", "mesh_term", "area", "entry_primary_purpose", "entry_nct_id"):
+        if col in out.columns:
+            out[col] = out[col].map(lambda x: x.replace("\x00", "").strip() if isinstance(x, str) else x)
+    stats = {
+        "drugs_in_scope": int(names.size),
+        "drugs_excluded_already_approved": len(lifecycle),
+        "phase2_mesh_programs_before_collapse": int(n_mesh_programs),
+        "phase2_area_programs_after_collapse": int((out.transition == TRANSITIONS[1]).sum()),
+    }
     cols = ["transition", "drug_id", "drug_name", "mesh_term", "disease_area", "entry_date", "entry_nct_id",
-            "next_date", "entry_has_us_site", "identified", "in_v1_label_set"]
+            "next_date", "entry_has_us_site", "entry_primary_purpose", "identified", "in_v1_label_set"]
     return out.rename(columns={"area": "disease_area"})[cols].reset_index(drop=True), stats
 
 

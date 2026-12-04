@@ -14,7 +14,7 @@ _READ = dict(sep="|", dtype=str, quoting=csv.QUOTE_NONE, on_bad_lines="skip")
 
 @dataclass(frozen=True)
 class AactTables:
-    trials: pd.DataFrame          # nct_id, phase, level, start, has_us_site
+    trials: pd.DataFrame          # nct_id, phase, level, start, has_us_site, primary_purpose
     interventions: pd.DataFrame   # id, nct_id, name (experimental-arm drugs only)
     other_names: pd.Series        # intervention_id -> list of alternate names
     conditions: pd.DataFrame      # nct_id, mesh_term   (NLM-assigned terms)
@@ -29,10 +29,22 @@ def _read(aact_dir: Path, table: str, cols: list[str]) -> pd.DataFrame:
     return pd.read_csv(path, usecols=cols, **_READ)
 
 
-def load(aact_dir: Path) -> AactTables:
-    studies = _read(aact_dir, "studies", ["nct_id", "study_type", "phase", "start_date", "study_first_submitted_date"])
+def started_trials(studies: pd.DataFrame) -> tuple[pd.DataFrame, pd.Timestamp]:
+    """Use the export's latest submission as its observation cutoff."""
     snapshot = pd.to_datetime(studies.study_first_submitted_date, errors="coerce").max()
-    studies["start"] = pd.to_datetime(studies.start_date, errors="coerce")
+    start = pd.to_datetime(studies.start_date, errors="coerce")
+    observed = start.le(snapshot) & ~studies.overall_status.isin(["WITHDRAWN", "NOT_YET_RECRUITING"])
+    return studies.loc[observed].assign(start=start[observed]), snapshot
+
+
+def load(aact_dir: Path, observed_starts_only: bool = True) -> AactTables:
+    studies = _read(aact_dir, "studies", ["nct_id", "study_type", "phase", "start_date",
+                                          "study_first_submitted_date", "overall_status"])
+    if observed_starts_only:
+        studies, snapshot = started_trials(studies)
+    else:
+        snapshot = pd.to_datetime(studies.study_first_submitted_date, errors="coerce").max()
+        studies["start"] = pd.to_datetime(studies.start_date, errors="coerce")
     sponsors = _read(aact_dir, "sponsors", ["nct_id", "agency_class", "lead_or_collaborator"])
     industry = set(sponsors[(sponsors.lead_or_collaborator == "lead") & (sponsors.agency_class == "INDUSTRY")].nct_id)
     trials = studies[(studies.study_type == "INTERVENTIONAL") & studies.phase.isin(PHASE_LEVEL)
@@ -43,6 +55,10 @@ def load(aact_dir: Path) -> AactTables:
     fac = _read(aact_dir, "facilities", ["nct_id", "country"])
     us = set(fac[(fac.country == "United States") & fac.nct_id.isin(ids)].nct_id)
     trials["has_us_site"] = trials.nct_id.isin(us)
+
+    designs = _read(aact_dir, "designs", ["nct_id", "primary_purpose"])
+    purpose = designs.drop_duplicates("nct_id").set_index("nct_id").primary_purpose
+    trials["primary_purpose"] = trials.nct_id.map(purpose)
 
     iv = _read(aact_dir, "interventions", ["id", "nct_id", "intervention_type", "name"])
     iv = iv[iv.nct_id.isin(ids) & iv.intervention_type.isin(DRUG_TYPES)]
@@ -59,7 +75,7 @@ def load(aact_dir: Path) -> AactTables:
     bc = _read(aact_dir, "browse_conditions", ["nct_id", "mesh_term", "mesh_type"])
     bc = bc[bc.nct_id.isin(ids)].dropna(subset=["mesh_term"])
     return AactTables(
-        trials=trials[["nct_id", "phase", "level", "start", "has_us_site"]].reset_index(drop=True),
+        trials=trials[["nct_id", "phase", "level", "start", "has_us_site", "primary_purpose"]].reset_index(drop=True),
         interventions=iv[["id", "nct_id", "name"]].reset_index(drop=True),
         other_names=other_names,
         conditions=bc[bc.mesh_type == "mesh-list"][["nct_id", "mesh_term"]].drop_duplicates(),

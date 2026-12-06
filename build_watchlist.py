@@ -26,8 +26,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from build_model import (HERE, FEATURE_SETS, DEFAULT_TRIAL_DRUGS, attach_proposal_features,
-                         build_sponsor_pool, default_kind, drug_trial_history, fit_calibrator,
-                         join_trial_features, load_bio_rates, log_odds, make_model, sponsor_track_record)
+                         build_sponsor_pool, default_kind, drug_modality, drug_trial_history,
+                         fit_block, join_trial_features, load_bio_rates, log_odds, sponsor_track_record)
 from label_pipeline.labels import TRANSITIONS
 
 TRANSITION = TRANSITIONS[1]
@@ -45,13 +45,15 @@ def build_pending_features(features: pd.DataFrame, transitions: pd.DataFrame,
 
 def score_pending(labeled: pd.DataFrame, pending: pd.DataFrame, transition: str, numeric: list[str],
                   categorical: list[str]) -> np.ndarray:
-    """Fit the same model kind build_model.py evaluates for this step and score its pending programs."""
+    """Fit the same pooled model shape build_model.py evaluates and score one step's pending
+    programs: all labeled transitions train together with a transition feature, and the step gets
+    its own guarded recalibration (labeled spans train+test -- no held-out evaluation remains)."""
     if pending.empty:
         return np.array([])
-    kind, columns = default_kind(transition), numeric + categorical
-    model = make_model(kind, numeric, transition, categorical).fit(labeled[columns], labeled.label)
-    proba = model.predict_proba(pending[columns])[:, 1]
-    return fit_calibrator(model, labeled, columns).predict_proba(log_odds(proba))[:, 1]
+    model, calibrator, columns = fit_block(labeled, transition, default_kind(transition),
+                                           numeric, categorical + ["transition"], "pooled")
+    raw = model.predict_proba(pending[columns])[:, 1]
+    return calibrator.predict_proba(log_odds(raw))[:, 1]
 
 
 def chain_forward(stage: str, disease_area: pd.Series, area_rates: dict[str, pd.Series],
@@ -102,8 +104,11 @@ def main() -> None:
 
     features = pd.read_csv(a.features, parse_dates=["start"], low_memory=False)
     transitions = pd.read_csv(a.transitions, parse_dates=["entry_date", "next_date"], low_memory=False)
-    history = drug_trial_history(features, pd.read_csv(a.trial_drugs, usecols=["nct_id", "drug_id"]))
-    sponsor_pool = build_sponsor_pool(features, transitions, orphan_csv=a.orphan, history=history)
+    trial_drugs = pd.read_csv(a.trial_drugs)
+    history = drug_trial_history(features, trial_drugs)
+    modality = drug_modality(trial_drugs)
+    sponsor_pool = build_sponsor_pool(features, transitions, orphan_csv=a.orphan, history=history,
+                                      modality=modality)
     base_numeric, categorical = FEATURE_SETS[a.feature_set]
     numeric, scores = list(base_numeric), None
     if a.genetic_evidence:
@@ -127,9 +132,10 @@ def main() -> None:
         pending = attach_proposal_features(pending, history, orphan_csv=a.orphan)
         pending["sponsor_track_record"] = sponsor_track_record(sponsor_pool, targets=pending)
         pending["has_sponsor_history"] = pending.sponsor_track_record.notna().astype(float)
+        pending["is_biological"] = pending.drug_id.map(modality).fillna(0.0)
         if scores is not None:
             pending["genetic_evidence_score"] = pending.drug_id.map(scores)
-        proba = score_pending(labeled[t], pending, t, numeric, categorical)
+        proba = score_pending(sponsor_pool, pending, t, numeric, categorical)
         print(f"{t}: scored {len(pending)} unresolved programs using {len(labeled[t])} labeled programs.")
         if t == TRANSITION:
             stage_watchlist(pending, proba, bio_area[t], bio_flat[t], gaps[t]).to_csv(

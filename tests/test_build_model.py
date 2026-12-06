@@ -207,11 +207,53 @@ def test_missing_orphan_file_is_an_error_not_a_silent_zero(tmp_path):
     ("Inclusion Criteria:\n- Age 18+\nExclusion Criteria:\n- Positive for HIV\n- Known BRCA mutation", False),
     ("Inclusion Criteria:\n- Alkaline phosphatase < 2.5 x ULN", False),
     ("Inclusion Criteria:\n- Chronic HCV genotype 1 infection", False),
+    # AACT text exports encode line breaks as "~": it must separate clauses like a newline, so an
+    # optional-marker bullet can't suppress a genuine requirement in its neighbor
+    ("Inclusion Criteria:~- BRAF V600E mutation~- with or without prior chemotherapy", True),
+    ("Inclusion Criteria:~- Age 18+~Exclusion Criteria:~- Known BRCA mutation", False),
 ])
 def test_biomarker_selection_reads_inclusion_criteria_only(criteria, expected):
     from build_features import is_biomarker_selected
 
     assert is_biomarker_selected(criteria) is expected
+
+
+def test_guarded_platt_never_inverts_a_signal_free_model():
+    rng = np.random.default_rng(0)
+    z = rng.normal(0, 1, 400).reshape(-1, 1)
+    y_anti = pd.Series((z[:, 0] + rng.normal(0, 0.5, 400) < 0).astype(float))  # anti-correlated
+    cal = bm.guarded_platt(z, y_anti)
+    assert cal.coef_[0, 0] == 1.0  # slope guard engaged: ordering kept, level recentred
+    assert abs(cal.predict_proba(z)[:, 1].mean() - y_anti.mean()) < 0.05
+    y_signal = pd.Series((z[:, 0] + rng.normal(0, 0.5, 400) > 0).astype(float))
+    assert bm.guarded_platt(z, y_signal).coef_[0, 0] > 0  # normal Platt untouched
+
+
+def test_drug_modality_majority_vote_and_missing_column():
+    td = pd.DataFrame({"drug_id": ["A", "A", "A", "B", "C"],
+                       "intervention_type": ["BIOLOGICAL", "GENETIC", "DRUG", "DRUG", "BIOLOGICAL"]})
+    got = bm.drug_modality(td)
+    assert got.to_dict() == {"A": 1.0, "B": 0.0, "C": 1.0}
+    assert bm.drug_modality(pd.DataFrame({"drug_id": ["A"]})).empty
+
+
+def test_rolling_area_benchmark_uses_only_window_closed_outcomes():
+    pool = pd.DataFrame({
+        "transition": "phase2_to_phase3",
+        "drug_id": ["X", "Y"],
+        "entry_date": [D("2006-06-01"), D("2012-06-01")],
+        "window_years": [5, 5],                      # windows close 2011 and 2017
+        "label": [1.0, 0.0],
+        "disease_area": ["Oncology", "Oncology"],
+    })
+    test = pd.DataFrame({"entry_date": [D("2016-03-01"), D("2018-03-01")],
+                         "disease_area": ["Oncology", "Oncology"]})
+    got = bm.own_area_benchmark(pool, "phase2_to_phase3", test, "rolling",
+                                train_end=2015, test_start=2016, test_drugs=set())
+    assert got.tolist() == [1.0, 0.5]  # 2016 sees only X closed; 2018 sees X and Y
+    frozen = bm.own_area_benchmark(pool, "phase2_to_phase3", test, "frozen",
+                                   train_end=2015, test_start=2016, test_drugs=set())
+    assert frozen.tolist() == [1.0, 1.0]  # frozen never learns Y
 
 
 def test_safe_feature_set_contains_no_snapshot_text_or_design_fields():

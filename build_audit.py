@@ -78,7 +78,8 @@ def score(predictions: dict[str, np.ndarray], benchmarks: dict[str, np.ndarray],
 
 
 def window_check(features: pd.DataFrame, transitions: pd.DataFrame, history: pd.DataFrame,
-                 snapshot: pd.Timestamp, out_dir: Path, window_years: int = 7) -> None:
+                 snapshot: pd.Timestamp, out_dir: Path, window_years: int = 7,
+                 modality: pd.Series | None = None) -> None:
     """Rescore Phase 2 -> 3 with a seven-year success window, where the label's base rate
     (~28.6%) matches BIO's 28.9% -- removing the base-rate artifact from the comparison.
     Training windows must still close before 2016, so training entries stop at 2008."""
@@ -90,7 +91,8 @@ def window_check(features: pd.DataFrame, transitions: pd.DataFrame, history: pd.
     t.loc[sel, "label"] = np.where(relabelable[sel], label[sel], np.nan)
     t.loc[sel, "window_years"] = window_years
 
-    pool = bm.build_sponsor_pool(features, t, orphan_csv=bm.DEFAULT_ORPHAN, history=history)
+    pool = bm.build_sponsor_pool(features, t, orphan_csv=bm.DEFAULT_ORPHAN, history=history,
+                                 modality=modality)
     df = bm.split_programs(pool[pool.transition == TRANSITION].copy(), 2015, 2016, None)
     train, test = df[df.split == "train"], df[df.split == "test"]
     y, drugs = test.label.to_numpy(), test.drug_id.to_numpy()
@@ -129,7 +131,7 @@ def plot_decomposition(table: pd.DataFrame, train_rate: float, n_test: int, out:
     labels = [f"Constant at train base rate ({train_rate:.1%})",
               "Snapshot-only features\n(design, endpoint, biomarker)",
               "Full feature set (safe + snapshot)",
-              "Entry-time-safe features\n(sponsor, prior phase, orphan, area)"]
+              "Entry-time-safe features\n(sponsor, prior phase, orphan,\nmodality, area)"]
     panels = [("BIO by area", "vs BIO 2021 area rates (headline)"),
               ("train-years area rate", "vs own-label area rates (honest baseline)")]
     sub = table.set_index("predictor").loc[rows]
@@ -182,9 +184,10 @@ def main(argv: list[str] | None = None) -> int:
                            parse_dates=["start"], low_memory=False)
     transitions = pd.read_csv(HERE / "output/labels/transitions.csv",
                               parse_dates=["entry_date", "next_date"], low_memory=False)
-    trial_drugs = pd.read_csv(HERE / "output/labels/trial_drugs.csv", usecols=["nct_id", "drug_id"])
+    trial_drugs = pd.read_csv(HERE / "output/labels/trial_drugs.csv")
     history = bm.drug_trial_history(features, trial_drugs)
-    pool = bm.build_sponsor_pool(features, transitions, orphan_csv=bm.DEFAULT_ORPHAN,
+    modality = bm.drug_modality(trial_drugs)
+    pool = bm.build_sponsor_pool(features, transitions, orphan_csv=bm.DEFAULT_ORPHAN, modality=modality,
                                  history=history)
     df = bm.split_programs(pool[pool.transition == TRANSITION].copy(), 2015, 2016, None)
     train, test = df[df.split == "train"], df[df.split == "test"]
@@ -228,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
 
     snapshot = pd.Timestamp(json.loads(
         (HERE / "output/labels/summary.json").read_text())["snapshot"])
-    window_check(features, transitions, history, snapshot, a.out_dir)
+    window_check(features, transitions, history, snapshot, a.out_dir, modality=modality)
     return 0
 
 

@@ -37,12 +37,14 @@ NUMERIC = ["number_of_arms", "sponsor_track_record", "has_sponsor_history",
 CATEGORICAL = ["phase", "allocation", "intervention_model", "masking", "disease_area",
                "primary_purpose", "primary_endpoint_type"]
 # The safe set keeps only features verifiable at phase entry: dated orphan designations, trials
-# registered before entry, window-gated sponsor history, and the entry trial's phase/disease area.
-# The snapshot-text and design fields above add no measurable skill (build_audit.py), so the safe
-# set is the default and the full set remains available for comparison via --feature-set full.
+# registered before entry, window-gated sponsor history, drug modality (a biologic cannot become a
+# small molecule after entry), and the entry trial's phase/disease area. The snapshot-text and
+# design fields above add no measurable skill (build_audit.py), so the safe set is the default and
+# the full set remains available for comparison via --feature-set full.
 SAFE_NUMERIC = ["sponsor_track_record", "has_sponsor_history", "has_orphan_designation",
-                "years_since_prior_phase", "has_prior_phase_history"]
+                "years_since_prior_phase", "has_prior_phase_history", "is_biological"]
 SAFE_CATEGORICAL = ["phase", "disease_area"]
+NUMERIC = NUMERIC + ["is_biological"]
 FEATURE_SETS = {"safe": (SAFE_NUMERIC, SAFE_CATEGORICAL), "full": (NUMERIC, CATEGORICAL)}
 N_BOOT = 2000
 # AACT phases whose trials count as the step before each entry (Phase 1/2 is a Phase 2 entry, as in labels).
@@ -52,12 +54,14 @@ PRIOR_PHASES = {
 }
 DEFAULT_TRIAL_DRUGS = HERE / "output" / "labels" / "trial_drugs.csv"
 DEFAULT_ORPHAN = HERE / "external" / "fda_orphan" / "orphan_designations.csv"
-# LightGBM hyperparameters per transition, each chosen by 5-fold CV on that step's training split. They were
-# tuned on the earlier v1 labels and have not been re-tuned on the cleaned ones.
+# LightGBM hyperparameters per transition, re-tuned 2026-12 on the cleaned labels with
+# StratifiedGroupKFold (drug-grouped) CV inside the training split only: stumps with large leaves
+# beat the earlier deeper settings on every step, consistent with the small samples.
 MODEL_PARAMS = {
-    "phase1_to_phase2": dict(n_estimators=100, num_leaves=4, min_child_samples=20, learning_rate=0.10),
-    "phase2_to_phase3": dict(n_estimators=300, num_leaves=3, min_child_samples=40, learning_rate=0.10),
-    "phase3_to_approval": dict(n_estimators=150, num_leaves=4, min_child_samples=20, learning_rate=0.05),
+    "phase1_to_phase2": dict(n_estimators=100, num_leaves=2, min_child_samples=60, learning_rate=0.10),
+    "phase2_to_phase3": dict(n_estimators=300, num_leaves=2, min_child_samples=60, learning_rate=0.10),
+    "phase3_to_approval": dict(n_estimators=150, num_leaves=2, min_child_samples=60, learning_rate=0.05),
+    "pooled": dict(n_estimators=300, num_leaves=2, min_child_samples=60, learning_rate=0.05),
 }
 # Pseudo-programs pulling a sponsor's track record toward the market-wide rate, so a sponsor with one or two
 # closed programs doesn't score 0% or 100%. Validation Brier (train <= 2012, validate 2013-15) is flat for
@@ -99,6 +103,16 @@ def join_trial_features(features: pd.DataFrame, programs: pd.DataFrame) -> pd.Da
     df["primary_endpoint_type"] = df.primary_endpoint_type.fillna("other")
     df["biomarker_selected"] = pd.to_numeric(df.biomarker_selected, errors="coerce").fillna(0.0)
     return df.sort_values("entry_date").reset_index(drop=True)
+
+
+def drug_modality(trial_drugs: pd.DataFrame) -> pd.Series:
+    """1.0 for drugs whose trial records are mostly BIOLOGICAL/GENETIC, else 0.0. Modality is an
+    intrinsic drug property fixed at entry; the per-drug majority vote across all trial rows makes
+    it robust to a single record's typing. Biologics clear Phase 1 at a stably higher rate."""
+    if "intervention_type" not in trial_drugs.columns:
+        return pd.Series(dtype=float)
+    biological = trial_drugs.intervention_type.isin(["BIOLOGICAL", "GENETIC"])
+    return (biological.groupby(trial_drugs.drug_id).mean() > 0.5).astype(float)
 
 
 def drug_trial_history(features: pd.DataFrame, trial_drugs: pd.DataFrame) -> pd.DataFrame:
@@ -173,11 +187,13 @@ def attach_proposal_features(df: pd.DataFrame, history: pd.DataFrame | None,
 
 def build_sponsor_pool(features: pd.DataFrame, transitions: pd.DataFrame,
                        orphan_csv: Path | None = DEFAULT_ORPHAN,
-                       history: pd.DataFrame | None = None) -> pd.DataFrame:
+                       history: pd.DataFrame | None = None,
+                       modality: pd.Series | None = None) -> pd.DataFrame:
     pool = join_trial_features(features, transitions[transitions.in_v1_label_set & transitions.label.notna()])
     pool = attach_proposal_features(pool, history, orphan_csv)
     pool["sponsor_track_record"] = sponsor_track_record(pool)
     pool["has_sponsor_history"] = pool.sponsor_track_record.notna().astype(float)
+    pool["is_biological"] = (pool.drug_id.map(modality).fillna(0.0) if modality is not None else 0.0)
     return pool
 
 
@@ -257,10 +273,10 @@ def clustered_bootstrap_ci(diff: np.ndarray, groups: np.ndarray, n_boot: int = N
 
 
 def default_kind(transition: str) -> str:
-    # LightGBM is the reported default. The family was originally chosen by comparing held-out test
-    # results, so the choice inherits test-set reuse; the logistic comparison is kept alongside
-    # (output/model/logistic_baseline/) with the same recalibration so the comparison stays fair.
-    return "lightgbm"
+    # Logistic is the default: drug-grouped CV inside the training split alone prefers it on every
+    # step (no test peeking), and the held-out results agree. The LightGBM comparison is kept
+    # alongside (output/model/lightgbm_baseline/) with identical recalibration.
+    return "logistic"
 
 
 def make_model(kind: str, numeric: list[str] = NUMERIC, transition: str = "phase2_to_phase3",
@@ -286,37 +302,119 @@ def clipped_log_loss(y: np.ndarray, p: np.ndarray) -> float:
     return log_loss(y, np.clip(p, 1e-6, 1 - 1e-6), labels=[0, 1])
 
 
+def guarded_platt(z: np.ndarray, y: pd.Series) -> LogisticRegression:
+    """Platt scaling with an inversion guard. When the out-of-fold predictions carry no ranking
+    signal (AUC at or below chance), the fitted slope turns non-positive and Platt would FLIP the
+    model's ordering — recalibrating noise into confident wrongness. In that case keep the
+    ordering (slope 1) and recenter the level to the observed rate only."""
+    cal = LogisticRegression().fit(z, y)
+    if cal.coef_[0, 0] <= 0:
+        rate = np.clip(np.asarray(y, dtype=float).mean(), 1e-6, 1 - 1e-6)
+        cal.coef_[:] = 1.0
+        cal.intercept_[:] = np.log(rate / (1 - rate)) - z.mean()
+    return cal
+
+
 def fit_calibrator(model: Pipeline, train: pd.DataFrame, columns: list[str]) -> LogisticRegression:
     folds = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)
     oof = cross_val_predict(model, train[columns], train.label, groups=train.drug_id,
                             cv=folds, method="predict_proba")[:, 1]
     recent = train.entry_date.dt.year >= train.entry_date.dt.year.max() - 4
-    return LogisticRegression().fit(log_odds(oof[recent]), train.label[recent])
+    return guarded_platt(log_odds(oof[recent]), train.label[recent])
 
 
-def fit_and_evaluate(df: pd.DataFrame, bio_flat: float, bio_area: pd.Series, kind: str = "logistic",
-                     transition: str = "phase2_to_phase3", feature_set: str = "safe") -> dict:
+def _resolve_columns(pool: pd.DataFrame, feature_set: str, pooled: bool) -> tuple[list[str], list[str]]:
     base_numeric, categorical = FEATURE_SETS[feature_set]
-    numeric = base_numeric + (["genetic_evidence_score"] if "genetic_evidence_score" in df else [])
-    columns = numeric + categorical
-    model = make_model(kind, numeric, transition, categorical)
-    train, test = df[df.split == "train"], df[df.split == "test"]
-    if train.label.nunique() < 2 or test.empty:
-        raise ValueError(f"not enough data to fit: {len(train)} train / {len(test)} test rows")
-    model.fit(train[columns], train.label)
-    proba = model.predict_proba(test[columns])[:, 1]
-    # both families get the same grouped out-of-fold recalibration, so the comparison between them
-    # is like-for-like (previously only LightGBM was recalibrated, tilting the family choice)
-    proba = fit_calibrator(model, train, columns).predict_proba(log_odds(proba))[:, 1]
-    frac_pos, mean_pred = calibration_curve(test.label, proba, n_bins=5, strategy="quantile")
+    numeric = base_numeric + (["genetic_evidence_score"] if "genetic_evidence_score" in pool else [])
+    return numeric, categorical + (["transition"] if pooled else [])
 
-    # our own training-years rate by disease area: the fairest baseline, since it's scored on the same
-    # label definition the model learns (BIO's table comes from a different program database)
-    area_rate = train.groupby("disease_area").label.mean()
+
+def fit_block(train: pd.DataFrame, transition: str, kind: str, numeric: list[str],
+               categorical: list[str], model_key: str) -> tuple[Pipeline, LogisticRegression, list[str]]:
+    """One model fit plus the transition's calibrator from grouped out-of-fold predictions."""
+    columns = numeric + categorical
+    if train.label.nunique() < 2:
+        raise ValueError(f"not enough training data: {len(train)} rows")
+    model = make_model(kind, numeric, model_key, categorical).fit(train[columns], train.label)
+    folds = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)
+    oof = cross_val_predict(model, train[columns], train.label, groups=train.drug_id,
+                            cv=folds, method="predict_proba")[:, 1]
+    # calibrate on this transition's own rows (a pooled fit still needs per-step levels),
+    # restricted to the most recent five entry years so the level tracks the era
+    slice_t = (train.transition == transition).to_numpy()
+    caltrain = train[slice_t]
+    recent = (caltrain.entry_date.dt.year >= caltrain.entry_date.dt.year.max() - 4).to_numpy()
+    calibrator = guarded_platt(log_odds(oof[slice_t][recent]), caltrain.label[recent])
+    return model, calibrator, columns
+
+
+def transition_predictions(pool: pd.DataFrame, transition: str, kind: str, feature_set: str,
+                           protocol: str, pooled: bool, train_end: int, test_start: int,
+                           test_end: int | None, test_drugs: set[str],
+                           ) -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray]:
+    """Calibrated test predictions for one transition.
+
+    frozen: one fit on entries <= train_end whose windows closed before the test period (the
+    original protocol). rolling: refit per test entry year on every outcome whose window closed
+    before that year -- deployment-realistic (those outcomes are knowable at prediction time) and
+    it reaches the 2011-2015 entries the frozen embargo discards, where sponsor history exists.
+    Test drugs (first labeled entry >= test_start in any transition) never enter any training fit.
+    """
+    df_t = split_programs(pool[pool.transition == transition].copy(), train_end, test_start, test_end)
+    test = df_t[df_t.split == "test"].copy()
+    if test.empty:
+        raise ValueError("no test rows")
+    candidates = (pool if pooled else pool[pool.transition == transition])
+    candidates = candidates[~candidates.drug_id.isin(test_drugs)].copy()
+    closes = window_end(candidates.entry_date, candidates.window_years)
+    numeric, categorical = _resolve_columns(pool, feature_set, pooled)
+    model_key = "pooled" if pooled else transition
+
+    proba = np.full(len(test), np.nan)
+    if protocol == "frozen":
+        train = candidates[(closes < pd.Timestamp(test_start, 1, 1))
+                           & (candidates.entry_date.dt.year <= train_end)]
+        model, calibrator, columns = fit_block(train, transition, kind, numeric, categorical, model_key)
+        proba = calibrator.predict_proba(log_odds(model.predict_proba(test[columns])[:, 1]))[:, 1]
+    else:
+        for year in sorted(test.entry_date.dt.year.unique()):
+            train = candidates[closes < pd.Timestamp(year, 1, 1)]
+            model, calibrator, columns = fit_block(train, transition, kind, numeric, categorical, model_key)
+            rows = (test.entry_date.dt.year == year).to_numpy()
+            raw = model.predict_proba(test[rows][columns])[:, 1]
+            proba[rows] = calibrator.predict_proba(log_odds(raw))[:, 1]
+    train_report = train[train.transition == transition]
+    return train_report, test, proba
+
+
+def own_area_benchmark(pool: pd.DataFrame, transition: str, test: pd.DataFrame, protocol: str,
+                       train_end: int, test_start: int, test_drugs: set[str]) -> np.ndarray:
+    """Disease-area rates on our own label, using exactly the information set the model gets:
+    the frozen training years, or (rolling) outcomes closed before each test row's entry year."""
+    rows = pool[(pool.transition == transition) & ~pool.drug_id.isin(test_drugs)]
+    closes = window_end(rows.entry_date, rows.window_years)
+    if protocol == "frozen":
+        closed = rows[(closes < pd.Timestamp(test_start, 1, 1)) & (rows.entry_date.dt.year <= train_end)]
+        rates = closed.groupby("disease_area").label.mean()
+        return test.disease_area.map(rates).fillna(closed.label.mean()).to_numpy()
+    out = np.full(len(test), np.nan)
+    for year in sorted(test.entry_date.dt.year.unique()):
+        closed = rows[closes < pd.Timestamp(year, 1, 1)]
+        rates = closed.groupby("disease_area").label.mean()
+        mask = (test.entry_date.dt.year == year).to_numpy()
+        out[mask] = test[mask].disease_area.map(rates).fillna(closed.label.mean()).to_numpy()
+    return out
+
+
+def evaluate_predictions(train_report: pd.DataFrame, test: pd.DataFrame, proba: np.ndarray,
+                         own_area: np.ndarray, bio_flat: float, bio_area: pd.Series, kind: str,
+                         feature_set: str, protocol: str, pooled: bool) -> dict:
+    frac_pos, mean_pred = calibration_curve(test.label, proba, n_bins=5, strategy="quantile")
+    area_name = "train-years area rate" if protocol == "frozen" else "rolling area rate"
     benchmarks = {
         "BIO by area": test.disease_area.map(bio_area).fillna(bio_flat).to_numpy(),  # Unknown -> flat rate
         "BIO flat rate": np.full(len(test), bio_flat),
-        "train-years area rate": test.disease_area.map(area_rate).fillna(train.label.mean()).to_numpy(),
+        area_name: own_area,
     }
     y = test.label.to_numpy()
     model_sq_err = (proba - y) ** 2
@@ -329,14 +427,15 @@ def fit_and_evaluate(df: pd.DataFrame, bio_flat: float, bio_area: pd.Series, kin
                     "diff_ci": (lo, hi), "log_loss": clipped_log_loss(y, bench)}
 
     return {
-        "model": kind, "features": feature_set, "n_train": len(train), "n_test": len(test),
-        "train_years": (int(train.entry_date.dt.year.min()), int(train.entry_date.dt.year.max())),
+        "model": kind, "features": feature_set, "protocol": protocol, "pooled": pooled,
+        "n_train": len(train_report), "n_test": len(test),
+        "train_years": (int(train_report.entry_date.dt.year.min()), int(train_report.entry_date.dt.year.max())),
         "test_years": (int(test.entry_date.dt.year.min()), int(test.entry_date.dt.year.max())),
-        "train_positive_rate": train.label.mean(), "test_positive_rate": test.label.mean(),
+        "train_positive_rate": train_report.label.mean(), "test_positive_rate": test.label.mean(),
         "brier_model": brier_model,
         "vs_benchmarks": vs,
         "log_loss_model": clipped_log_loss(y, proba),
-        "log_loss_area": clipped_log_loss(y, benchmarks["train-years area rate"]),
+        "log_loss_area": clipped_log_loss(y, own_area),
         "calibration_curve": list(zip(mean_pred.round(3), frac_pos.round(3))),
         "bio_flat": bio_flat,
     }
@@ -364,6 +463,7 @@ def plot_calibration(results: dict, transition: str, out: Path) -> None:
 
 def results_rows(transition: str, r: dict) -> list[dict]:
     base = {"transition": transition, "model": r["model"], "features": r["features"],
+            "protocol": r["protocol"], "pooled": r["pooled"],
             "n_train": r["n_train"], "n_test": r["n_test"],
             "train_years": "-".join(map(str, r["train_years"])), "test_years": "-".join(map(str, r["test_years"])),
             "train_rate": round(r["train_positive_rate"], 4), "test_rate": round(r["test_positive_rate"], 4),
@@ -374,8 +474,10 @@ def results_rows(transition: str, r: dict) -> list[dict]:
 
 
 def print_results(transition: str, r: dict) -> None:
-    print(f"\n=== {TITLES[transition]} ({r['model']}, {r['features']} features) ===")
-    print(f"n_train={r['n_train']} ({r['train_years'][0]}-{r['train_years'][1]}, rate {r['train_positive_rate']:.3f})  "
+    shape = ("pooled" if r["pooled"] else "per-transition") + f", {r['protocol']}"
+    print(f"\n=== {TITLES[transition]} ({r['model']}, {r['features']} features, {shape}) ===")
+    final = " (final refit)" if r["protocol"] == "rolling" else ""
+    print(f"n_train={r['n_train']}{final} ({r['train_years'][0]}-{r['train_years'][1]}, rate {r['train_positive_rate']:.3f})  "
           f"n_test={r['n_test']} ({r['test_years'][0]}-{r['test_years'][1]}, rate {r['test_positive_rate']:.3f})")
     print(f"Brier -- model: {r['brier_model']:.4f}")
     for name, v in r["vs_benchmarks"].items():
@@ -395,6 +497,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--feature-set", choices=sorted(FEATURE_SETS), default="safe",
                    help="safe: only features verifiable at phase entry (default); full: adds the "
                         "snapshot-text and design fields for comparison")
+    p.add_argument("--protocol", choices=["rolling", "frozen"], default="rolling",
+                   help="rolling (default): refit per test year on outcomes whose windows closed "
+                        "by then; frozen: single fit on pre-2016-closed outcomes (original protocol)")
+    p.add_argument("--per-transition", action="store_true",
+                   help="fit each transition separately instead of one pooled model with a "
+                        "transition feature (pooled wins drug-grouped CV inside train)")
     p.add_argument("--genetic-evidence", type=Path, help="optional retrospective genetic scores")
     p.add_argument("--orphan", type=Path, default=DEFAULT_ORPHAN,
                    help="FDA orphan designation CSV from build_designations.py")
@@ -423,20 +531,33 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     features = pd.read_csv(a.features, parse_dates=["start"], low_memory=False)
     transitions = pd.read_csv(a.transitions, parse_dates=["entry_date", "next_date"], low_memory=False)
-    history = drug_trial_history(features, pd.read_csv(a.trial_drugs, usecols=["nct_id", "drug_id"]))
+    trial_drugs = pd.read_csv(a.trial_drugs)
+    history = drug_trial_history(features, trial_drugs)
     a.out_dir.mkdir(parents=True, exist_ok=True)
 
-    pool = build_sponsor_pool(features, transitions, orphan_csv=a.orphan, history=history)
+    pool = build_sponsor_pool(features, transitions, orphan_csv=a.orphan, history=history,
+                              modality=drug_modality(trial_drugs))
+    if a.genetic_evidence:
+        scores = pd.read_csv(a.genetic_evidence).set_index("drug_id").genetic_evidence_score
+        pool["genetic_evidence_score"] = pool.drug_id.map(scores)
+    test_drugs: set[str] = set()
+    for t in TRANSITIONS:
+        df_t = split_programs(pool[pool.transition == t].copy(), a.train_end, a.test_start, a.test_end)
+        test_drugs |= set(df_t[df_t.split == "test"].drug_id)
+
     rows = []
     for transition in dict.fromkeys(a.transition or TRANSITIONS):
-        df = split_programs(pool[pool.transition == transition].copy(), a.train_end, a.test_start, a.test_end)
         kind = a.model or default_kind(transition)
-        if a.genetic_evidence:
-            scores = pd.read_csv(a.genetic_evidence).set_index("drug_id").genetic_evidence_score
-            df["genetic_evidence_score"] = df.drug_id.map(scores)
         try:
-            results = fit_and_evaluate(df, *load_bio_rates(a.bio, transition), kind=kind,
-                                       transition=transition, feature_set=a.feature_set)
+            train_report, test, proba = transition_predictions(
+                pool, transition, kind, a.feature_set, a.protocol, not a.per_transition,
+                a.train_end, a.test_start, a.test_end, test_drugs)
+            own_area = own_area_benchmark(pool, transition, test, a.protocol,
+                                          a.train_end, a.test_start, test_drugs)
+            results = evaluate_predictions(train_report, test, proba, own_area,
+                                           *load_bio_rates(a.bio, transition), kind=kind,
+                                           feature_set=a.feature_set, protocol=a.protocol,
+                                           pooled=not a.per_transition)
         except ValueError as exc:
             print(f"error: {TITLES[transition]}: {exc}", file=sys.stderr)
             return 1

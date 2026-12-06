@@ -2,19 +2,19 @@
 
 Investors value biotech drugs using fixed success rates from one industry table (the BIO 2021 report). This project predicts each drug's own chance of passing **Phase 1 → Phase 2 → Phase 3 → FDA approval**, and tests whether that beats the table.
 
-## What the October 8, 2026 snapshot shows
+## What the September 25, 2026 snapshot shows
 
-Each model predicts a specific recorded event. A drug can reach Phase 2 or 3 and still never reach approval. The observed rates below use eligible programs with a complete follow-up window. The BIO rates come from a separate industry dataset.
+Each model predicts a specific recorded event. A drug can reach Phase 2 or 3 and still never reach approval. The observed rates below use eligible programs with a complete follow-up window. The BIO rates come from a separate industry dataset. (Labels were rebuilt December 6, 2026 from the October 1 AACT export — observation cutoff September 25 — with full MeSH-tree ancestry and the dose-slash combination fix; the prior October 8 build's numbers differed by at most 0.2 points.)
 
 | Step | What counts as success | Labeled programs | Observed rate | BIO 2021 |
 |---|---|---:|---:|---:|
-| Phase 1 → 2 | A later Phase 2 or higher trial for the same drug starts within 5 years | 1,248 | 51.3% | 52.0% |
-| Phase 2 → 3 | A qualifying Phase 3 trial for the drug and disease area starts within 5 years | 3,087 | 22.4% | 28.9% |
-| Phase 3 → FDA approval | First recorded Drugs@FDA approval for the drug within 7 years | 830 | 41.0% | 52.4% |
+| Phase 1 → 2 | A later Phase 2 or higher trial for the same drug starts within 5 years | 1,247 | 51.3% | 52.0% |
+| Phase 2 → 3 | A qualifying Phase 3 trial for the drug and disease area starts within 5 years | 3,059 | 22.6% | 28.9% |
+| Phase 3 → FDA approval | First recorded Drugs@FDA approval for the drug within 7 years | 829 | 40.7% | 52.4% |
 
 **Phase 1 → 2.** The overall rate is close to BIO's. Predicting which individual drugs advance is harder. The model still performs worse than BIO's disease-area rates on later trials.
 
-**Phase 2 → 3.** Each drug contributes at most one program per BIO disease area. Direct condition names take priority over broad MeSH ancestors. The generic “Others” category requires a matching or related condition. FDA approval alone cannot establish that a trial advanced for the same disease. With a seven-year window the observed rate is 28.6%.
+**Phase 2 → 3.** Each drug contributes at most one program per BIO disease area. Direct condition names take priority over broad MeSH ancestors. The generic “Others” category requires a matching or related condition. FDA approval alone cannot establish that a trial advanced for the same disease. With a seven-year window the observed rate is 28.8%. Condition ancestry uses NLM's full MeSH tree; even so, the "Others" stratum (587 programs at 17.7% vs BIO's 38.6%) remains structurally depressed because a generic category alone cannot establish that two indications are related.
 
 **Phase 3 → approval.** FDA brand and ingredient names share a drug ID when the mapping is unambiguous. This endpoint measures approval of the drug for any indication. In oncology, the recorded rate is 41.6% versus BIO's 43.9%. Approval coverage for biologics and the absence of indication-level matching limit the comparison.
 
@@ -28,13 +28,13 @@ The shipped models use only the **entry-time-safe feature set**: sponsor track r
 
 | Step | Model | Train / test programs | Model Brier | BIO by area Brier | Relative change in error |
 |---|---|---:|---:|---:|---|
-| Phase 1 → 2 | Recalibrated LightGBM, safe features | 426 / 440 | 0.2596 | 0.2456 | 5.7% higher |
-| Phase 2 → 3 | Recalibrated LightGBM, safe features | 1,011 / 1,100 | 0.1738 | 0.1892 | 8.1% lower |
-| Phase 3 → approval | Recalibrated LightGBM, safe features | 207 / 261 | 0.2436 | 0.2552 | 4.5% lower |
+| Phase 1 → 2 | Recalibrated LightGBM, safe features | 426 / 436 | 0.2639 | 0.2461 | 7.2% higher |
+| Phase 2 → 3 | Recalibrated LightGBM, safe features | 993 / 1,081 | 0.1740 | 0.1888 | 7.8% lower |
+| Phase 3 → approval | Recalibrated LightGBM, safe features | 208 / 256 | 0.2411 | 0.2555 | 5.6% lower |
 
-Lower Brier scores mean that the predicted probabilities were closer to the observed outcomes. The Phase 2 model's error difference against BIO by area was -0.0153 (95% interval -0.0213 to -0.0093, resampling whole drugs). Phase 3 also beats BIO by area on point estimate, but its interval still spans zero. Phase 1 remains worse than BIO by area. See [all benchmark results](output/model/baseline_results.csv), the [full-feature comparison](output/model/full_features/baseline_results.csv), and the [logistic comparison](output/model/logistic_baseline/baseline_results.csv). Both families now receive the same out-of-fold recalibration; with that fairness fix the logistic model matches LightGBM at Phase 2 → 3 and is better on the two small-sample steps, so the family choice — originally made by comparing held-out results — should be treated as unresolved rather than a LightGBM win.
+Lower Brier scores mean that the predicted probabilities were closer to the observed outcomes. The Phase 2 model's error difference against BIO by area was -0.0148 (95% interval -0.0204 to -0.0091, resampling whole drugs). Phase 3 also beats BIO by area on point estimate, but its interval still spans zero. Phase 1 remains worse than BIO by area. See [all benchmark results](output/model/baseline_results.csv), the [full-feature comparison](output/model/full_features/baseline_results.csv), and the [logistic comparison](output/model/logistic_baseline/baseline_results.csv). Both families receive the same out-of-fold recalibration; with that fairness fix the logistic model matches LightGBM at Phase 2 → 3 and is better on the two small-sample steps, so the family choice — originally made by comparing held-out results — should be treated as unresolved rather than a LightGBM win.
 
-**What the edge over BIO actually is.** `build_audit.py` decomposes the headline Phase 2 → 3 comparison. A constant prediction at the training base rate already beats BIO by area by -0.0141, because the five-year registered-trial label has a lower base rate (22.4%) than what BIO measures (28.9%) — most of the headline gap is that definitional mismatch, not prediction. The defensible claim is the margin over our **own-label disease-area rates**: -0.0030 (95% interval -0.0057 to -0.0003) for the safe LightGBM, consistent in direction across both families and both feature sets, and robust to excluding the artifact-prone "Others" area (-0.0039, interval -0.0070 to -0.0006). A seven-year-window rerun, where the label's base rate (28.6-30.3%) matches BIO's definition, still beats BIO by area significantly (-0.0083 safe, -0.0102 full). The snapshot-only feature set scores exactly at the constant, which is why those fields are excluded by default. See [the decomposition figure](output/model/audit_phase2_to_phase3.png) and tables (`audit_phase2_to_phase3*.csv`).
+**What the edge over BIO actually is.** `build_audit.py` decomposes the headline Phase 2 → 3 comparison. A constant prediction at the training base rate already beats BIO by area by -0.0140, because the five-year registered-trial label has a lower base rate (22.6%) than what BIO measures (28.9%) — most of the headline gap is that definitional mismatch, not prediction. The defensible residual is the margin over our **own-label disease-area rates**, and after the label fixes it is small and borderline: -0.0022 (95% interval -0.0048 to +0.0005) for the safe LightGBM, negative in all four family × feature-set specifications (-0.0022 to -0.0035) but individually significant only for the full-feature logistic (-0.0035, interval -0.0063 to -0.0007); excluding the "Others" area the full-feature specs clear zero and the safe ones sit on the boundary. Notably, the per-drug margin was slightly larger (-0.0030, significant) on the pre-fix labels: cleaning the drug-name and ancestry noise *removed* part of the apparent skill, consistent with the model having partly predicted label artifacts. A seven-year-window rerun, where the label's base rate matches BIO's definition, still beats BIO by area significantly (-0.0082 safe, -0.0097 full). The honest claim is therefore: the models beat BIO mostly by construction, and carry a real but weak drug-level signal that a larger or prospective sample would be needed to establish firmly. See [the decomposition figure](output/model/audit_phase2_to_phase3.png) and tables (`audit_phase2_to_phase3*.csv`).
 
 **Proposal feature coverage.** Endpoint type and biomarker selection are built and evaluated in the `full` feature set but excluded from the shipped models (see the audit above: no measurable signal, and their historical values at entry cannot be verified). Endpoint type comes from AACT `design_outcomes`. Biomarker selection is approximated with keyword rules in the inclusion text, excluding recognized exclusion sections and explicitly optional marker requirements. This heuristic can still misclassify complex eligibility language (exclusion lists such as "positive for HIV" don't count, and the kidney lab "eGFR" is not read as the EGFR gene). Both come from the snapshot's current registry text, which sponsors can amend after a trial starts. Orphan designation comes from FDA's OOPD listing (`build_designations.py`), matched by drug name and required to predate entry. Prior-phase history comes from trial-level records (`trial_drugs.csv`), so the 2005 entry cutoff in the label table doesn't hide earlier phases. Phase 1 trials weren't required to be registered before 2007, so Phase 2 entries in the training years have recorded Phase 1 history less often (26% vs 49% in test). True prior-phase effect sizes are too sparsely / late-posted in AACT to use without leakage. The prior step's success rate isn't usable either: an outcome known before entry is almost always a failure, because a success would have to precede the entry being scored. Fast Track / Breakthrough Therapy lack a public historical drug-level table, so they are not included. Open Targets genetic evidence remains optional and off by default because today's snapshot was not available at historical entry.
 
@@ -46,18 +46,18 @@ python3 build_model.py --transition phase2_to_phase3 --genetic-evidence external
 
 ## Watchlist and illustrative valuation
 
-Of 639 eligible Phase 2 programs with an open window, 85 had a recorded Phase 3 start by the snapshot date. The watchlist scores the remaining **554** using a model refitted on all 3,087 mature programs. The probabilities are estimates from phase entry. They do not account for how long an individual program has already waited. The `reliable` column marks an area whose observed success rate is within five percentage points of BIO. It cannot validate an individual forecast or establish market mispricing.
+Of 626 eligible Phase 2 programs with an open window, 82 had a recorded Phase 3 start by the snapshot date. The watchlist scores the remaining **544** using a model refitted on all 3,059 mature programs. The probabilities are estimates from phase entry. They do not account for how long an individual program has already waited. The `reliable` column marks an area whose observed success rate is within five percentage points of BIO. It cannot validate an individual forecast or establish market mispricing.
 
 The valuation example holds the BIO Phase 3 → approval rate and a hypothetical $1 billion value at approval fixed. Changing just the Phase 2 probability changes the illustrative value as follows.
 
 | Program | BIO Phase 2 → 3 | Model Phase 2 → 3 | BIO value | Model value |
 |---|---:|---:|---:|---:|
-| Givastomig, oncology | 24.6% | 27.5% | $108.0M | $120.7M |
-| Lutikizumab, autoimmune | 31.4% | 24.4% | $192.9M | $149.9M |
+| Palbociclib, urology | 15.0% | 23.0% | $87.8M | $134.6M |
+| Envafolimab, endocrine | 26.6% | 16.6% | $152.0M | $94.8M |
 
-**Chained watchlist.** [watchlist_all_transitions.csv](output/model/watchlist_all_transitions.csv) scores all 995 unresolved programs (50 at Phase 1 → 2, 554 at Phase 2 → 3, 391 at Phase 3 → approval) and carries each through to approval. The pending step uses the model evaluated above for that step. Later steps use our own disease-area rates, against a BIO chain built from BIO's rates. A row is `reliable` only if our rate is within five points of BIO's at the pending step and every later step, which leaves 263 rows. A drug can appear at more than one step. Phase 1 performs worse than BIO by area; Phase 3 has a better point estimate but its confidence interval includes no improvement. Divergences at those steps are exploratory and should not be read as mispricing.
+**Chained watchlist.** [watchlist_all_transitions.csv](output/model/watchlist_all_transitions.csv) scores all 992 unresolved programs (52 at Phase 1 → 2, 544 at Phase 2 → 3, 396 at Phase 3 → approval) and carries each through to approval. The pending step uses the model evaluated above for that step. Later steps use our own disease-area rates, against a BIO chain built from BIO's rates. A row is `reliable` only if our rate is within five points of BIO's at the pending step and every later step, which leaves 253 rows. A drug can appear at more than one step. Phase 1 performs worse than BIO by area; Phase 3 has a better point estimate but its confidence interval includes no improvement. Divergences at those steps are exploratory and should not be read as mispricing.
 
-Using our Phase 3 → approval area rate as well, the chained values are $114.0M for givastomig (reliable) and $127.0M for lutikizumab (not reliable: our autoimmune Phase 3 → approval or Phase 2 → 3 rate is more than five points from BIO).
+Using our Phase 3 → approval area rate as well, the chained values are $105.0M for palbociclib and $71.0M for envafolimab; neither chain is `reliable` (the urology and endocrine Phase 3 → approval rates sit more than five points from BIO's), so the chained columns for these two are illustrative only — the stage-level comparison above is the supported one.
 
 The program-level records are in the [watchlist](output/model/watchlist_phase2_to_phase3.csv) and [valuation examples](output/model/rnpv_illustration.csv).
 
@@ -92,10 +92,11 @@ pip install -r requirements.txt
 
 | Data | Where to get it | Put it in |
 |---|---|---|
-| AACT (ClinicalTrials.gov) | aact.ctti-clinicaltrials.org → Downloads → pipe-delimited flat files | `aact_export.zip/` (folder of `.txt` files) |
+| AACT (ClinicalTrials.gov) | aact.ctti-clinicaltrials.org → Downloads (account required), or the scriptogre/biomedical-data GitHub release mirror (Parquet) + `python3 convert_aact_parquet.py` | `aact_export.zip/` (folder of `.txt` files) |
 | Drugs@FDA | https://www.fda.gov/media/89850/download (unzip) | `external/drugsatfda/` |
 | ChEMBL drug names | `python3 build_labels.py --fetch-chembl` | `external/chembl/` |
 | FDA orphan designations | `python3 build_designations.py --fetch` | `external/fda_orphan/` |
+| MeSH tree (NLM mtrees) | committed; refresh from nlmpubs.nlm.nih.gov/projects/mesh/ | `external/mesh/mtrees2025.bin` |
 
 ## Run
 
@@ -121,7 +122,7 @@ python3 build_phase1_labels.py
 python3 build_phase1_model.py
 ```
 
-It uses `output/labels/phase1_to_phase2.csv` and the frozen sponsor-history snapshot. The shared workflow above regenerates all three transitions.
+It uses `output/labels/phase1_to_phase2.csv` and the frozen sponsor-history snapshot; both stay frozen at the October 8, 2026 build (the sponsor-history snapshot has no generator script in the repo, so rerunning `build_phase1_labels.py` on newer data breaks `build_phase1_model.py`'s coverage check). The shared workflow above regenerates all three transitions from the current export.
 
 ## Scope and remaining limitations
 
@@ -136,7 +137,7 @@ AACT (CTTI / ClinicalTrials.gov); Drugs@FDA (U.S. FDA); ChEMBL (EMBL-EBI, CC BY-
 ## Completed deliverables
 
 - Three LightGBM models, logistic-regression comparisons, Brier scores, log loss, and calibration plots. Logistic results are in `output/model/logistic_baseline/`.
-- Ranked pending-program watchlists at the October 8, 2026 snapshot, not a live market feed.
+- Ranked pending-program watchlists at the September 25, 2026 observation cutoff, not a live market feed.
 - Two hypothetical valuation comparisons, not investment recommendations or validated market mispricing.
 - A project summary and interpretation in [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md).
 

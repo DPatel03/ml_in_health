@@ -97,7 +97,9 @@ def is_biomarker_selected(criteria: str) -> bool:
     inclusion = _EXCLUSION_HEADER.split(inclusion, maxsplit=1)[0]
     # A mention is only a heuristic. Ignore clauses explicitly allowing unselected patients.
     # Keep negative biomarker requirements: HER2-negative is still a selected population.
-    for clause in re.split(r"[\n;.]|\bbut\b", inclusion):
+    # AACT encodes line breaks as "~" in its text exports, so it separates clauses like a newline;
+    # without it, an optional-marker bullet suppresses a genuine requirement in a merged neighbor.
+    for clause in re.split(r"[\n;.~]|\bbut\b", inclusion):
         if _OPTIONAL_MARKER.search(clause):
             continue
         if _BIOMARKER_ELIGIBILITY.search(clause) or _EGFR_GENE.search(clause):

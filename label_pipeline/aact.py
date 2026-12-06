@@ -15,7 +15,7 @@ _READ = dict(sep="|", dtype=str, quoting=csv.QUOTE_NONE, on_bad_lines="skip")
 @dataclass(frozen=True)
 class AactTables:
     trials: pd.DataFrame          # nct_id, phase, level, start, has_us_site, primary_purpose
-    interventions: pd.DataFrame   # id, nct_id, name (experimental-arm drugs only)
+    interventions: pd.DataFrame   # id, nct_id, name, intervention_type (experimental-arm drugs only)
     other_names: pd.Series        # intervention_id -> list of alternate names
     conditions: pd.DataFrame      # nct_id, mesh_term   (NLM-assigned terms)
     ancestors: pd.DataFrame       # nct_id, mesh_term   (their MeSH ancestors)
@@ -76,7 +76,7 @@ def load(aact_dir: Path, observed_starts_only: bool = True) -> AactTables:
     bc = bc[bc.nct_id.isin(ids)].dropna(subset=["mesh_term"])
     return AactTables(
         trials=trials[["nct_id", "phase", "level", "start", "has_us_site", "primary_purpose"]].reset_index(drop=True),
-        interventions=iv[["id", "nct_id", "name"]].reset_index(drop=True),
+        interventions=iv[["id", "nct_id", "name", "intervention_type"]].reset_index(drop=True),
         other_names=other_names,
         conditions=bc[bc.mesh_type == "mesh-list"][["nct_id", "mesh_term"]].drop_duplicates(),
         ancestors=bc[bc.mesh_type == "mesh-ancestor"][["nct_id", "mesh_term"]].drop_duplicates(),

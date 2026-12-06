@@ -35,8 +35,9 @@ def test_name_keys_cover_parentheses_doses_and_forms():
     ("Drug X 10 mg/mL solution", False, False), ("DRUGY-100 100 mg/5 mL injection", False, False),
     ("Insulin glargine 100 units/mL", False, False), ("ABC123 5 mg/kg", False, False),
     ("XY-10 20 mg/day", False, False),
-    # real slash-separated drug pairs still count
+    # real slash-separated drug pairs still count, including L-/H- stereoprefixed second components
     ("paclitaxel/carboplatin", True, False), ("amlodipine/losartan", True, False),
+    ("Carbidopa/L-Dopa", True, False), ("ND-12/H-6", True, False),
 ])
 def test_name_flags(name, combo, not_drug):
     assert names.is_combination(name) is combo
@@ -193,6 +194,49 @@ def test_mesh_tree_ancestors_from_dot_prefixes(tmp_path):
     assert got["Breast Neoplasms"] == {"Neoplasms"}
     assert got["Neoplasms"] == set()
     assert got["Gout"] == set()  # intermediate numbers absent from the file are skipped
+
+
+def test_mesh_shallow_terms_use_the_shallowest_position(tmp_path):
+    from label_pipeline import mesh
+
+    tree = tmp_path / "mtrees.bin"
+    tree.write_text("Liver Diseases;C06.552\nImmune System Diseases;C20\n"
+                    "Carcinoma, Hepatocellular;C04.557.470.200.025.255\n"
+                    # a deep term that ALSO sits near the top keeps its shallow classification
+                    "Pain;C23.888.592.612\nPain;C23.888\n", encoding="utf-8")
+    got = mesh.shallow_terms(tree, max_depth=2)
+    assert got == {"Liver Diseases", "Immune System Diseases", "Pain"}
+
+
+def test_shallow_ancestors_cannot_link_unrelated_indications():
+    # A hepatitis-style Phase 3 listing only "Liver Diseases" must not advance a liver-cancer
+    # Phase 2 program; a genuinely narrower shared ancestor still matches.
+    trials = pd.DataFrame({
+        "nct_id": ["H2", "H3"],
+        "phase": ["PHASE2", "PHASE3"],
+        "level": [2, 3],
+        "start": [D("2010-01-01"), D("2012-01-01")],
+        "has_us_site": [True, True],
+        "primary_purpose": ["TREATMENT"] * 2,
+    })
+    conditions = pd.DataFrame({"nct_id": ["H2", "H3"],
+                               "mesh_term": ["Carcinoma, Hepatocellular", "Liver Diseases"]})
+    tables = AactTables(trials=trials, interventions=pd.DataFrame(), other_names=pd.Series(dtype=object),
+                        conditions=conditions, ancestors=pd.DataFrame(columns=["nct_id", "mesh_term"]),
+                        snapshot=SNAPSHOT)
+    trial_drugs = pd.DataFrame({"nct_id": ["H2", "H3"], "drug_id": ["CHEMBL_H"] * 2, "drug_name": ["h"] * 2})
+    mesh_ancestors = {"Carcinoma, Hepatocellular": {"Liver Diseases", "Liver Neoplasms", "Neoplasms"}}
+    kwargs = dict(first_entry_year=2005, mesh_ancestors=mesh_ancestors)
+    no_approvals = pd.Series(dtype="datetime64[ns]")
+
+    unfiltered, _ = labels.build_transitions(trial_drugs, tables, no_approvals, **kwargs)
+    p2 = unfiltered[unfiltered.transition == "phase2_to_phase3"]
+    assert p2.next_date.iat[0] == D("2012-01-01")  # without the floor, the broad term links them
+
+    filtered, _ = labels.build_transitions(trial_drugs, tables, no_approvals, **kwargs,
+                                           shallow_ancestors={"Liver Diseases", "Neoplasms"})
+    p2 = filtered[filtered.transition == "phase2_to_phase3"]
+    assert pd.isna(p2.next_date.iat[0])
 
 
 def test_mesh_ancestors_rescue_others_area_and_enable_area_match():

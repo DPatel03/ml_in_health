@@ -82,7 +82,9 @@ def approval_dates(resolver: Resolver, fda: pd.DataFrame) -> pd.Series:
 def map_trial_drugs(aact: AactTables, resolver: Resolver) -> tuple[pd.DataFrame, dict[str, int]]:
     """One row per (trial, experimental drug). Combinations, placebos and ambiguous names are skipped and counted."""
     rows, skipped = [], Counter()
-    for iid, nct, name in zip(aact.interventions.id, aact.interventions.nct_id, aact.interventions.name):
+    types = getattr(aact.interventions, "intervention_type", pd.Series(index=aact.interventions.index, dtype=object))
+    for iid, nct, name, itype in zip(aact.interventions.id, aact.interventions.nct_id,
+                                     aact.interventions.name, types):
         if is_not_a_drug(name):
             skipped["not_a_drug"] += 1
             continue
@@ -96,8 +98,9 @@ def map_trial_drugs(aact: AactTables, resolver: Resolver) -> tuple[pd.DataFrame,
             skipped["ambiguous_or_empty"] += 1
             continue
         drug_id, source = resolved
-        rows.append((nct, iid, name, drug_id, resolver.display_name(drug_id), source.value))
-    df = pd.DataFrame(rows, columns=["nct_id", "intervention_id", "intervention_name", "drug_id", "drug_name", "source"])
+        rows.append((nct, iid, name, itype, drug_id, resolver.display_name(drug_id), source.value))
+    df = pd.DataFrame(rows, columns=["nct_id", "intervention_id", "intervention_name", "intervention_type",
+                                     "drug_id", "drug_name", "source"])
     df = df.drop_duplicates(["nct_id", "drug_id"])
     stats = {**{f"skipped_{k}": v for k, v in skipped.items()},
              **{f"matched_{k}": int(v) for k, v in df.source.value_counts().items()}}

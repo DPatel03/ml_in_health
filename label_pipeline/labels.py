@@ -132,6 +132,7 @@ def _collapse_phase2_to_area(mesh_rows: pd.DataFrame) -> pd.DataFrame:
 
 def build_transitions(trial_drugs: pd.DataFrame, aact: AactTables, approvals: pd.Series,
                       first_entry_year: int, mesh_ancestors: dict[str, set[str]] | None = None,
+                      shallow_ancestors: set[str] | None = None,
                       ) -> tuple[pd.DataFrame, dict[str, int]]:
     """All programs entering Phase 1, 2 or 3, with entry_date and next_date (earliest qualifying next step)."""
     t = trial_drugs[["nct_id", "drug_id", "drug_name"]].merge(aact.trials, on="nct_id")
@@ -178,8 +179,12 @@ def build_transitions(trial_drugs: pd.DataFrame, aact: AactTables, approvals: pd
     for d, n, s in zip(p3.drug_id, p3.nct_id, p3.start):
         p3_by_drug[d].append((s, listed.get(n, set()), anc.get(n, set())))
 
+    # Near-top ancestors ("Liver Diseases", "Immune System Diseases") would equate unrelated
+    # indications: a hepatitis-C Phase 3 must not advance a liver-cancer Phase 2 program.
+    shallow = shallow_ancestors or set()
+
     def next_p3_mesh(drug: str, term: str) -> pd.Timestamp:
-        broader = ancestors_of.get(term, set())
+        broader = ancestors_of.get(term, set()) - shallow
         starts = [s for s, lst, a in p3_by_drug.get(drug, ()) if term in lst or term in a or lst & broader]
         return min(starts) if starts else pd.NaT
 

@@ -116,12 +116,14 @@ def run(a: Args) -> dict[str, object]:
     trial_drugs, match_stats = drugs.map_trial_drugs(tables, resolver)
     if a.mesh_file.is_file():
         mesh_ancestors = mesh.load_ancestors(a.mesh_file)
-        log.info("MeSH tree %s: ancestors for %s descriptors", a.mesh_file.name, len(mesh_ancestors))
+        shallow = mesh.shallow_terms(a.mesh_file)
+        log.info("MeSH tree %s: ancestors for %s descriptors (%s too shallow for program matching)",
+                 a.mesh_file.name, len(mesh_ancestors), len(shallow))
     else:
-        mesh_ancestors = None
+        mesh_ancestors, shallow = None, None
         log.warning("MeSH tree %s not found; falling back to trial-derived ancestors only", a.mesh_file)
     transitions, scope_stats = labels.build_transitions(trial_drugs, tables, approvals, a.first_entry_year,
-                                                        mesh_ancestors)
+                                                        mesh_ancestors, shallow)
     cfg = labels.LabelConfig(snapshot=tables.snapshot, window_years=a.window_years,
                              approval_extra_years=a.approval_extra_years, first_entry_year=a.first_entry_year)
     labeled = labels.apply_window(transitions, cfg)

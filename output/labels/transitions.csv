@@ -15744,7 +15744,7 @@ phase2_to_phase3,CHEMBL1088751,ph-797804,"Arthritis, Rheumatoid",Autoimmune,2006
 phase2_to_phase3,CHEMBL1088751,ph-797804,"Neuralgia, Postherpetic",Neurology,2008-04-30,NCT00614705,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1088751,ph-797804,Arthritis,Others,2006-12-15,NCT00383188,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1088751,ph-797804,"Pulmonary Disease, Chronic Obstructive",Respiratory,2008-02-29,NCT00559910,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL1088752,losmapimod,"Arthritis, Rheumatoid",Autoimmune,2005-11-30,NCT00256919,2022-06-16,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
+phase2_to_phase3,CHEMBL1088752,losmapimod,"Arthritis, Rheumatoid",Autoimmune,2005-11-30,NCT00256919,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1088752,losmapimod,Atherosclerosis,Cardiovascular,2007-07-31,NCT00474864,2014-06-03,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1088752,losmapimod,Dyslipidemias,Metabolic,2007-07-31,NCT00474864,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1088752,losmapimod,Psychomotor Disorders,Neurology,2007-09-12,NCT00569062,2022-06-16,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
@@ -15882,9 +15882,9 @@ phase2_to_phase3,CHEMBL1201568,pegfilgrastim,Recurrence,Others,2011-08-31,NCT014
 phase2_to_phase3,CHEMBL1201570,anakinra,Gout,Metabolic,2016-12-31,NCT03002974,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1201572,etanercept,"Arthritis, Rheumatoid",Autoimmune,2006-05-31,NCT00298272,1997-05-01,True,TREATMENT,True,True,5,already_past,,2005-2010
 phase2_to_phase3,CHEMBL1201572,etanercept,Asthma,Respiratory,2005-05-31,NCT00141791,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL1201576,rituximab,"Diabetes Mellitus, Type 1",Endocrine,2025-03-12,NCT06688331,2013-05-31,False,PREVENTION,True,False,5,already_past,,2016+
+phase2_to_phase3,CHEMBL1201576,rituximab,"Diabetes Mellitus, Type 1",Endocrine,2025-03-12,NCT06688331,,False,PREVENTION,True,False,5,pending,,2016+
 phase2_to_phase3,CHEMBL1201576,rituximab,Hematologic Diseases,Hematology,2007-09-30,NCT00529503,2003-07-31,True,TREATMENT,True,True,5,already_past,,2005-2010
-phase2_to_phase3,CHEMBL1201576,rituximab,Bronchiolitis Obliterans Syndrome,Respiratory,2013-08-30,NCT01994382,2013-05-31,True,TREATMENT,True,True,5,already_past,,2011-2015
+phase2_to_phase3,CHEMBL1201576,rituximab,Bronchiolitis Obliterans Syndrome,Respiratory,2013-08-30,NCT01994382,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL1201577,cetuximab,Thyroid Diseases,Endocrine,2010-02-28,NCT01057589,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1201577,cetuximab,Recurrence,Others,2007-10-31,NCT00545545,2005-01-31,False,TREATMENT,True,False,5,already_past,,2005-2010
 phase2_to_phase3,CHEMBL1201577,cetuximab,Laryngeal Diseases,Respiratory,2010-02-28,NCT01057589,2020-10-02,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
@@ -15921,7 +15921,7 @@ phase2_to_phase3,CHEMBL1201772,prasugrel,Diabetes Mellitus,Endocrine,2008-04-30,
 phase2_to_phase3,CHEMBL1201772,prasugrel,"Anemia, Sickle Cell",Hematology,2010-07-31,NCT01167023,2013-04-30,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
 phase2_to_phase3,CHEMBL1201774,sapropterin,Hypertension,Cardiovascular,2006-05-31,NCT00325962,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1201774,sapropterin,"Diabetes Mellitus, Type 2",Endocrine,2006-05-31,NCT00325962,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL1201774,sapropterin,"Anemia, Sickle Cell",Hematology,2007-05-31,NCT00445978,2012-11-30,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
+phase2_to_phase3,CHEMBL1201774,sapropterin,"Anemia, Sickle Cell",Hematology,2007-05-31,NCT00445978,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1201784,hexaminolevulinate,Colorectal Neoplasms,Oncology,2006-07-31,NCT00285701,2001-09-30,False,DIAGNOSTIC,True,False,5,already_past,,2005-2010
 phase2_to_phase3,CHEMBL1201823,abatacept,COVID-19,Infectious disease,2020-10-14,NCT04472494,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1201823,abatacept,"Glomerulosclerosis, Focal Segmental",Others,2016-03-09,NCT02592798,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
@@ -15937,10 +15937,10 @@ phase2_to_phase3,CHEMBL1201830,rilonacept,Pericarditis,Cardiovascular,2018-01-24
 phase2_to_phase3,CHEMBL1201830,rilonacept,Gout,Metabolic,2007-11-30,NCT00610363,2009-03-31,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
 phase2_to_phase3,CHEMBL1201831,certolizumab pegol,Crohn Disease,Autoimmune,2006-03-02,NCT00291668,2002-10-31,False,TREATMENT,True,False,5,already_past,,2005-2010
 phase2_to_phase3,CHEMBL1201831,certolizumab pegol,Arthritis,Others,2009-10-31,NCT01009242,2002-10-31,True,BASIC_SCIENCE,True,False,5,already_past,,2005-2010
-phase2_to_phase3,CHEMBL1201832,romiplostim,Myelodysplastic Syndromes,Oncology,2006-02-28,NCT00303472,2005-02-01,False,TREATMENT,True,False,5,already_past,,2005-2010
+phase2_to_phase3,CHEMBL1201832,romiplostim,Myelodysplastic Syndromes,Oncology,2006-02-28,NCT00303472,2019-09-30,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1201832,romiplostim,Jacobs syndrome,Others,2014-04-14,NCT02094417,2005-02-01,False,TREATMENT,True,False,5,already_past,,2011-2015
 phase2_to_phase3,CHEMBL1201833,golimumab,Sarcoidosis,Allergy,2009-11-30,NCT00955279,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL1201833,golimumab,"Diabetes Mellitus, Type 1",Endocrine,2016-08-26,NCT02846545,2009-12-31,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL1201833,golimumab,"Diabetes Mellitus, Type 1",Endocrine,2016-08-26,NCT02846545,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1201834,canakinumab,Cryopyrin-Associated Periodic Syndromes,Allergy,2005-01-31,NCT00487708,2007-04-30,False,TREATMENT,True,False,5,advanced,1.0,2005-2010
 phase2_to_phase3,CHEMBL1201834,canakinumab,Atherosclerosis,Cardiovascular,2009-12-31,NCT00995930,2011-04-11,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
 phase2_to_phase3,CHEMBL1201834,canakinumab,"Diabetes Mellitus, Type 2",Endocrine,2007-12-31,NCT00605475,2009-04-30,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
@@ -15952,9 +15952,9 @@ phase2_to_phase3,CHEMBL1201834,canakinumab,Orbital Cellulitis,Ophthalmology,2010
 phase2_to_phase3,CHEMBL1201834,canakinumab,Arthritis,Others,2007-08-31,NCT00505089,2009-07-31,False,TREATMENT,True,False,5,advanced,1.0,2005-2010
 phase2_to_phase3,CHEMBL1201834,canakinumab,Cognitive Dysfunction,Psychiatry,2021-10-28,NCT04795466,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL1201834,canakinumab,"Pulmonary Disease, Chronic Obstructive",Respiratory,2007-01-31,NCT00581945,2014-11-03,True,BASIC_SCIENCE,True,False,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL1201835,ustekinumab,Sarcoidosis,Allergy,2009-11-30,NCT00955279,2012-03-31,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
+phase2_to_phase3,CHEMBL1201835,ustekinumab,Sarcoidosis,Allergy,2009-11-30,NCT00955279,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1201835,ustekinumab,"Liver Cirrhosis, Biliary",Gastroenterology,2011-09-30,NCT01389973,2011-09-13,True,TREATMENT,True,True,5,already_past,,2011-2015
-phase2_to_phase3,CHEMBL1201835,ustekinumab,Inflammation,Others,2008-12-31,NCT00771667,2012-03-31,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
+phase2_to_phase3,CHEMBL1201835,ustekinumab,Inflammation,Others,2008-12-31,NCT00771667,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1201835,ustekinumab,"Sarcoidosis, Pulmonary",Respiratory,2009-11-30,NCT00955279,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1201836,ofatumumab,"Arthritis, Rheumatoid",Autoimmune,2008-01-01,NCT00655824,2008-01-01,True,TREATMENT,True,True,5,already_past,,2005-2010
 phase2_to_phase3,CHEMBL1201836,ofatumumab,"Leukemia, B-Cell",Oncology,2006-06-30,NCT00349349,2008-12-22,False,TREATMENT,True,False,5,advanced,1.0,2005-2010
@@ -16051,7 +16051,7 @@ phase2_to_phase3,CHEMBL1255653,sepiapterin,Phenylketonurias,Neurology,2019-01-03
 phase2_to_phase3,CHEMBL1255891,narlaprevir,Hepatitis C,Infectious disease,2017-11-27,NCT03485846,2014-05-07,False,TREATMENT,True,False,5,already_past,,2016+
 phase2_to_phase3,CHEMBL1255891,narlaprevir,Bronchiolitis Obliterans Syndrome,Respiratory,2017-11-27,NCT03485846,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1256391,pirfenidone,"Alveolitis, Extrinsic Allergic",Allergy,2024-04-03,NCT06329401,2015-07-31,True,TREATMENT,True,True,5,already_past,,2016+
-phase2_to_phase3,CHEMBL1256391,pirfenidone,COVID-19,Infectious disease,2020-12-11,NCT04652518,2026-06-26,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
+phase2_to_phase3,CHEMBL1256391,pirfenidone,COVID-19,Infectious disease,2020-12-11,NCT04652518,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1256391,pirfenidone,"Scleroderma, Diffuse",Others,2013-10-31,NCT01933334,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL1256722,razupenem,Cellulitis,Infectious disease,2008-05-31,NCT00671580,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1256978,gsk-364735,Acquired Immunodeficiency Syndrome,Infectious disease,2006-11-30,NCT00398125,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
@@ -16063,11 +16063,11 @@ phase2_to_phase3,CHEMBL1257096,acorafloxacin,Skin Diseases,Others,2010-06-30,NCT
 phase2_to_phase3,CHEMBL1257096,acorafloxacin,"Lung Diseases, Interstitial",Respiratory,2010-10-31,NCT01198626,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1258006,bradanicline,Cognitive Dysfunction,Psychiatry,2009-10-31,NCT01003379,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1258006,bradanicline,Chronic Cough,Respiratory,2018-11-05,NCT03622216,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
-phase2_to_phase3,CHEMBL1259059,sofosbuvir,"Hypertension, Portal",Cardiovascular,2012-07-31,NCT01687257,2013-03-31,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
+phase2_to_phase3,CHEMBL1259059,sofosbuvir,"Hypertension, Portal",Cardiovascular,2012-07-31,NCT01687257,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL1259059,sofosbuvir,Digestive System Diseases,Gastroenterology,2013-02-28,NCT01808248,2011-12-31,True,TREATMENT,True,True,5,already_past,,2011-2015
 phase2_to_phase3,CHEMBL1259059,sofosbuvir,Hemophilia A,Hematology,2010-12-31,NCT01260350,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1259059,sofosbuvir,Hepatitis C,Infectious disease,2010-01-31,NCT01054729,2011-12-31,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
-phase2_to_phase3,CHEMBL1259059,sofosbuvir,"Carcinoma, Hepatocellular",Oncology,2012-03-31,NCT01559844,2013-03-31,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
+phase2_to_phase3,CHEMBL1259059,sofosbuvir,"Carcinoma, Hepatocellular",Oncology,2012-03-31,NCT01559844,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL1259059,sofosbuvir,Fibrosis,Others,2012-07-31,NCT01687257,2014-04-30,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL1259059,sofosbuvir,Bronchiolitis Obliterans Syndrome,Respiratory,2011-09-30,NCT01435044,2012-07-31,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL12610,benzydamine,Inflammation,Others,2022-04-15,NCT05338398,,False,PREVENTION,True,False,5,pending,,2016+
@@ -16183,7 +16183,7 @@ phase2_to_phase3,CHEMBL160038,nebicapone,Parkinson Disease,Neurology,2005-03-31,
 phase2_to_phase3,CHEMBL1614701,selumetinib,Melanoma,Oncology,2006-07-31,NCT00338130,2013-09-25,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1615025,tak-733,Adenomatous Polyposis Coli,Oncology,2023-07-10,NCT05552755,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL1615933,omiganan,"Dermatitis, Atopic",Allergy,2017-03-08,NCT03091426,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
-phase2_to_phase3,CHEMBL1615933,omiganan,Condylomata Acuminata,Oncology,2016-07-31,NCT02849262,2005-08-31,False,TREATMENT,True,False,5,already_past,,2016+
+phase2_to_phase3,CHEMBL1615933,omiganan,Condylomata Acuminata,Oncology,2016-07-31,NCT02849262,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1615933,omiganan,Acne Vulgaris,Others,2015-10-31,NCT02571998,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL1615993,foslinanib,"Carcinoma, Hepatocellular",Oncology,2018-07-12,NCT03582618,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1618102,butylscopolamine,Colic,Others,2006-04-30,NCT02242292,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
@@ -16198,7 +16198,7 @@ phase2_to_phase3,CHEMBL1631216,bederocin,"Hepatitis B, Chronic",Infectious disea
 phase2_to_phase3,CHEMBL1631216,bederocin,Kidney Diseases,Others,2005-10-31,NCT00248040,,True,PREVENTION,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1631723,progerinin,Progeria,Metabolic,2025-01-13,NCT06775041,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL1639,aliskiren,"Obesity, Abdominal",Metabolic,2007-06-30,NCT00498433,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL1639,aliskiren,Diabetic Retinopathy,Ophthalmology,2008-09-30,NCT00768040,2004-11-30,True,TREATMENT,True,True,5,already_past,,2005-2010
+phase2_to_phase3,CHEMBL1639,aliskiren,Diabetic Retinopathy,Ophthalmology,2008-09-30,NCT00768040,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1643880,pumosetrag,Irritable Bowel Syndrome,Gastroenterology,2005-09-30,NCT00215566,2007-10-31,False,TREATMENT,True,False,5,advanced,1.0,2005-2010
 phase2_to_phase3,CHEMBL1643895,ramosetron,Irritable Bowel Syndrome,Gastroenterology,2005-03-31,NCT00189813,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1643895,ramosetron,Diarrhea,Others,2005-03-31,NCT00189813,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
@@ -16415,7 +16415,7 @@ phase2_to_phase3,CHEMBL1743073,sotatercept,Anemia,Hematology,2009-06-01,NCT00931
 phase2_to_phase3,CHEMBL1743073,sotatercept,Multiple Myeloma,Oncology,2008-09-01,NCT00747123,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1743073,sotatercept,"Kidney Failure, Chronic",Others,2010-06-30,NCT01146574,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1743075,tabalumab,"Arthritis, Rheumatoid",Autoimmune,2006-03-28,NCT00308282,2010-12-31,False,TREATMENT,True,False,5,advanced,1.0,2005-2010
-phase2_to_phase3,CHEMBL1743075,tabalumab,Multiple Myeloma,Oncology,2012-07-31,NCT01602224,2010-12-31,True,TREATMENT,True,True,5,already_past,,2011-2015
+phase2_to_phase3,CHEMBL1743075,tabalumab,Multiple Myeloma,Oncology,2012-07-31,NCT01602224,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL1743075,tabalumab,Arthritis,Others,2008-10-31,NCT00785928,2010-12-31,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
 phase2_to_phase3,CHEMBL1743078,teplizumab,"Arthritis, Psoriatic",Autoimmune,2009-12-31,NCT00954915,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1743078,teplizumab,"Diabetes Mellitus, Type 1",Endocrine,2020-02-26,NCT04270942,2006-10-31,True,TREATMENT,True,True,5,already_past,,2016+
@@ -16462,13 +16462,13 @@ phase2_to_phase3,CHEMBL1789843,belimumab,Infections,Infectious disease,2013-09-3
 phase2_to_phase3,CHEMBL1789844,ipilimumab,"Diabetes Mellitus, Insulin-Dependent, 12",Endocrine,2017-01-19,NCT03013491,2017-12-14,True,TREATMENT,True,True,5,advanced,1.0,2016+
 phase2_to_phase3,CHEMBL1789844,ipilimumab,Recurrence,Others,2019-11-20,NCT03993379,2017-07-07,True,TREATMENT,True,True,5,already_past,,2016+
 phase2_to_phase3,CHEMBL1789941,ruxolitinib,"Dermatitis, Atopic",Allergy,2017-01-09,NCT03011892,2018-12-20,True,TREATMENT,True,True,5,advanced,1.0,2016+
-phase2_to_phase3,CHEMBL1789941,ruxolitinib,Psoriasis,Autoimmune,2007-05-31,NCT00820950,2023-03-10,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
+phase2_to_phase3,CHEMBL1789941,ruxolitinib,Psoriasis,Autoimmune,2007-05-31,NCT00820950,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1789941,ruxolitinib,Primary Myelofibrosis,Hematology,2007-06-30,NCT00509899,2009-07-01,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
 phase2_to_phase3,CHEMBL1789941,ruxolitinib,Hidradenitis Suppurativa,Infectious disease,2022-12-07,NCT05635838,2020-05-02,True,TREATMENT,True,True,5,already_past,,2016+
 phase2_to_phase3,CHEMBL1789941,ruxolitinib,Hereditary Sensory and Autonomic Neuropathies,Neurology,2017-02-08,NCT02718300,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1789941,ruxolitinib,Polycythemia Vera,Oncology,2007-06-30,NCT00509899,2009-08-31,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
 phase2_to_phase3,CHEMBL1789941,ruxolitinib,Fibrosis,Others,2013-10-01,NCT01981850,2017-03-10,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
-phase2_to_phase3,CHEMBL1789941,ruxolitinib,Bronchiolitis Obliterans Syndrome,Respiratory,2020-05-20,NCT03774082,2017-03-10,False,TREATMENT,True,False,5,already_past,,2016+
+phase2_to_phase3,CHEMBL1789941,ruxolitinib,Bronchiolitis Obliterans Syndrome,Respiratory,2020-05-20,NCT03774082,2017-06-29,False,TREATMENT,True,False,5,already_past,,2016+
 phase2_to_phase3,CHEMBL1794791,oxaloacetate,Seizures,Neurology,2020-12-31,NCT04450160,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1794791,oxaloacetate,Glioblastoma,Oncology,2020-12-31,NCT04450160,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1796998,sulfur hexafluoride,"Hypertension, Pulmonary",Cardiovascular,2011-04-30,NCT01306292,2015-09-24,True,,True,True,5,advanced,1.0,2011-2015
@@ -16629,7 +16629,7 @@ phase2_to_phase3,CHEMBL1956820,gs-9256,Hepatitis C,Infectious disease,2010-02-28
 phase2_to_phase3,CHEMBL1957287,tegobuvir,Hepatitis C,Infectious disease,2008-10-31,NCT00743795,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1963249,ulimorelin,Diabetes Mellitus,Endocrine,2007-10-31,NCT00612014,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1963249,ulimorelin,Gastroparesis,Gastroenterology,2007-10-31,NCT00612014,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL1963685,lucinactant,COVID-19,Infectious disease,2021-01-05,NCT04389671,2000-03-31,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL1963685,lucinactant,COVID-19,Infectious disease,2021-01-05,NCT04389671,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL1963685,lucinactant,Premature Birth,Others,2005-01-31,NCT00807235,,True,PREVENTION,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL1964120,taliglucerase alfa,Gaucher Disease,Neurology,2014-04-30,NCT02107846,2007-08-31,False,TREATMENT,True,False,5,already_past,,2011-2015
 phase2_to_phase3,CHEMBL197084,trofinetide,Brain Injuries,Neurology,2010-04-30,NCT00805818,2019-11-06,True,SUPPORTIVE_CARE,True,False,5,not_advanced,0.0,2005-2010
@@ -16687,7 +16687,7 @@ phase2_to_phase3,CHEMBL2035187,pacritinib,VEXAS syndrome,Others,2025-05-28,NCT06
 phase2_to_phase3,CHEMBL2035874,eprotirome,Thyroid Diseases,Endocrine,2006-09-30,NCT00776321,2011-10-31,False,PREVENTION,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL2035874,eprotirome,Dyslipidemias,Metabolic,2006-09-30,NCT00776321,2011-10-31,False,PREVENTION,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL204021,darapladib,Dyslipidemias,Metabolic,2008-08-26,NCT00734032,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL204021,darapladib,Diabetic Retinopathy,Ophthalmology,2012-02-29,NCT01506895,2008-12-01,False,TREATMENT,True,False,5,already_past,,2011-2015
+phase2_to_phase3,CHEMBL204021,darapladib,Diabetic Retinopathy,Ophthalmology,2012-02-29,NCT01506895,,False,TREATMENT,True,False,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL2042273,sumecigrel,Coronary Artery Disease,Cardiovascular,2018-08-30,NCT03599284,2024-09-06,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL2043025,tmc-647055,"Hepatitis C, Chronic",Infectious disease,2012-10-31,NCT01724086,,False,TREATMENT,True,False,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL2043437,glasdegib,Primary Myelofibrosis,Hematology,2014-10-06,NCT02226172,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
@@ -16726,7 +16726,7 @@ phase2_to_phase3,CHEMBL2074765,krn5500,Neuralgia,Neurology,2006-06-30,NCT0047491
 phase2_to_phase3,CHEMBL2074765,krn5500,Neoplasms,Oncology,2006-06-30,NCT00474916,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL207538,brexanolone,Status Epilepticus,Neurology,2014-03-21,NCT02052739,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL207538,brexanolone,"Depression, Postpartum",Psychiatry,2015-01-07,NCT02285504,2018-09-07,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
-phase2_to_phase3,CHEMBL2079130,vonoprazan,Eosinophilic Esophagitis,Allergy,2025-10-30,NCT06851559,2017-04-05,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL2079130,vonoprazan,Eosinophilic Esophagitis,Allergy,2025-10-30,NCT06851559,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL2079130,vonoprazan,Heartburn,Cardiovascular,2021-03-25,NCT04799158,2022-01-17,True,TREATMENT,True,True,5,advanced,1.0,2016+
 phase2_to_phase3,CHEMBL2079130,vonoprazan,Gastroesophageal Reflux,Gastroenterology,2016-07-14,NCT02743949,2011-09-30,False,TREATMENT,True,False,5,already_past,,2016+
 phase2_to_phase3,CHEMBL208375,iopofosine,Blood Protein Disorders,Hematology,2017-07-26,NCT02952508,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
@@ -17154,7 +17154,7 @@ phase2_to_phase3,CHEMBL2108658,tremelimumab,Recurrence,Others,2015-04-15,NCT0231
 phase2_to_phase3,CHEMBL2108674,ramatercept,"Muscular Dystrophy, Duchenne",Neurology,2010-10-31,NCT01239758,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL2108675,dupilumab,"Dermatitis, Atopic",Allergy,2012-04-30,NCT01548404,2013-10-10,False,TREATMENT,True,False,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL2108675,dupilumab,"Colitis, Ulcerative",Autoimmune,2023-01-12,NCT05731128,2020-10-28,True,TREATMENT,True,True,5,already_past,,2016+
-phase2_to_phase3,CHEMBL2108675,dupilumab,"Lymphoma, Follicular",Oncology,2018-11-12,NCT03736967,2017-03-21,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL2108675,dupilumab,"Lymphoma, Follicular",Oncology,2018-11-12,NCT03736967,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL2108675,dupilumab,Eczema,Others,2013-05-31,NCT01859988,2015-03-25,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL2108675,dupilumab,Asthma,Respiratory,2011-03-31,NCT01312961,2014-08-05,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL2108676,elosulfase alfa,Lysosomal Storage Diseases,Metabolic,2012-04-30,NCT01609062,2011-02-28,True,TREATMENT,True,True,5,already_past,,2011-2015
@@ -17557,7 +17557,7 @@ phase2_to_phase3,CHEMBL2364648,guselkumab,"Arthritis, Psoriatic",Autoimmune,2015
 phase2_to_phase3,CHEMBL2364649,margetuximab,Breast Neoplasms,Oncology,2013-03-31,NCT01828021,2015-08-24,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL2364649,margetuximab,Recurrence,Others,2013-03-31,NCT01828021,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL2364651,tovetumab,"Carcinoma, Non-Small-Cell Lung",Oncology,2010-12-16,NCT01268059,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL2364653,anifrolumab,"Lupus Erythematosus, Systemic",Autoimmune,2012-01-31,NCT01438489,2016-06-30,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
+phase2_to_phase3,CHEMBL2364653,anifrolumab,"Lupus Erythematosus, Systemic",Autoimmune,2012-01-31,NCT01438489,2021-06-08,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL2364653,anifrolumab,Nephritis,Others,2015-11-04,NCT02547922,2022-02-15,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL2364655,evolocumab,Coronary Artery Disease,Cardiovascular,2026-02-25,NCT06700720,2018-11-19,False,TREATMENT,True,False,5,already_past,,2016+
 phase2_to_phase3,CHEMBL2364655,evolocumab,Hypercholesterolemia,Metabolic,2011-07-01,NCT01380730,2012-01-05,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
@@ -17658,9 +17658,9 @@ phase2_to_phase3,CHEMBL255863,nilotinib,Bronchiolitis Obliterans Syndrome,Respir
 phase2_to_phase3,CHEMBL256147,tilarginine,Anemia,Hematology,2019-01-10,NCT03446612,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL256907,maraviroc,"Arthritis, Rheumatoid",Autoimmune,2007-02-28,NCT00427934,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL256997,ataluren,Hemophilia A,Hematology,2009-10-14,NCT00947193,2013-03-26,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
-phase2_to_phase3,CHEMBL256997,ataluren,"Amino Acid Metabolism, Inborn Errors",Metabolic,2010-07-19,NCT01141075,2013-03-26,False,TREATMENT,True,False,5,advanced,1.0,2005-2010
+phase2_to_phase3,CHEMBL256997,ataluren,"Amino Acid Metabolism, Inborn Errors",Metabolic,2010-07-19,NCT01141075,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL256997,ataluren,"Muscular Dystrophy, Duchenne",Neurology,2005-12-31,NCT00264888,2010-11-30,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
-phase2_to_phase3,CHEMBL256997,ataluren,Aniridia,Ophthalmology,2016-01-31,NCT02647359,2013-03-26,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL256997,ataluren,Aniridia,Ophthalmology,2016-01-31,NCT02647359,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL256997,ataluren,Cystic Fibrosis,Respiratory,2005-09-30,NCT00234663,2009-09-08,True,TREATMENT,True,True,5,advanced,1.0,2005-2010
 phase2_to_phase3,CHEMBL258734,danoprevir,"Hepatitis C, Chronic",Infectious disease,2009-08-31,NCT00963885,2016-06-30,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL259209,milnacipran,Fibromyalgia,Neurology,2006-09-30,NCT00757679,2004-11-30,False,TREATMENT,True,False,5,already_past,,2005-2010
@@ -17923,7 +17923,7 @@ phase2_to_phase3,CHEMBL3247378,darinaparsin,Multiple Myeloma,Oncology,2006-01-31
 phase2_to_phase3,CHEMBL3249110,13-deoxydoxorubicin,Breast Neoplasms,Oncology,2005-03-31,NCT00123877,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL325041,bortezomib,Blood Protein Disorders,Hematology,2010-03-31,NCT01063907,2002-04-30,True,TREATMENT,True,True,5,already_past,,2005-2010
 phase2_to_phase3,CHEMBL325041,bortezomib,Amyloidosis,Metabolic,2005-06-30,NCT00298766,2026-01-08,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL325041,bortezomib,Bronchiolitis Obliterans Syndrome,Respiratory,2010-03-31,NCT01063907,2008-12-01,True,TREATMENT,True,True,5,already_past,,2005-2010
+phase2_to_phase3,CHEMBL325041,bortezomib,Bronchiolitis Obliterans Syndrome,Respiratory,2010-03-31,NCT01063907,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL3250476,ateganosine,Adenocarcinoma,Oncology,2022-06-08,NCT05208944,2025-12-08,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL3251296,tk-112690,Mucositis,Gastroenterology,2019-05-15,NCT04046250,,False,PREVENTION,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL3251296,tk-112690,Head and Neck Neoplasms,Oncology,2019-05-15,NCT04046250,,False,PREVENTION,True,False,5,not_advanced,0.0,2016+
@@ -18315,7 +18315,7 @@ phase2_to_phase3,CHEMBL3622820,itacitinib,"Arthritis, Rheumatoid",Autoimmune,201
 phase2_to_phase3,CHEMBL3622820,itacitinib,Myeloproliferative Disorders,Hematology,2012-07-16,NCT01633372,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL3622820,itacitinib,Pancreatic Neoplasms,Oncology,2013-06-30,NCT01858883,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL3622820,itacitinib,Motor Activity,Others,2012-03-31,NCT01626573,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
-phase2_to_phase3,CHEMBL3622820,itacitinib,Bronchiolitis Obliterans Syndrome,Respiratory,2020-02-04,NCT03978637,2017-07-19,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL3622820,itacitinib,Bronchiolitis Obliterans Syndrome,Respiratory,2020-02-04,NCT03978637,2019-01-17,True,TREATMENT,True,True,5,already_past,,2016+
 phase2_to_phase3,CHEMBL3622821,upadacitinib,"Dermatitis, Atopic",Allergy,2016-10-25,NCT02925117,2018-07-27,True,TREATMENT,True,True,5,advanced,1.0,2016+
 phase2_to_phase3,CHEMBL3622821,upadacitinib,"Arthritis, Rheumatoid",Autoimmune,2013-10-31,NCT01960855,2015-12-01,False,TREATMENT,True,False,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL3622821,upadacitinib,Hidradenitis Suppurativa,Infectious disease,2020-07-14,NCT04430855,2023-06-21,True,TREATMENT,True,True,5,advanced,1.0,2016+
@@ -18340,8 +18340,8 @@ phase2_to_phase3,CHEMBL3653256,siremadlin,"Leukemia, Myeloid, Acute",Oncology,20
 phase2_to_phase3,CHEMBL3654384,orismilast,Psoriasis,Autoimmune,2021-12-30,NCT05190419,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL3654384,orismilast,Skin Diseases,Others,2021-12-30,NCT05190419,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL3655081,abrocitinib,"Dermatitis, Atopic",Allergy,2016-04-30,NCT02780167,2017-12-07,True,TREATMENT,True,True,5,advanced,1.0,2016+
-phase2_to_phase3,CHEMBL3655081,abrocitinib,Psoriasis,Autoimmune,2014-11-30,NCT02201524,2018-06-11,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
-phase2_to_phase3,CHEMBL3655081,abrocitinib,"Lymphoma, Follicular",Oncology,2014-11-30,NCT02201524,2018-06-11,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
+phase2_to_phase3,CHEMBL3655081,abrocitinib,Psoriasis,Autoimmune,2014-11-30,NCT02201524,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
+phase2_to_phase3,CHEMBL3655081,abrocitinib,"Lymphoma, Follicular",Oncology,2014-11-30,NCT02201524,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL3655081,abrocitinib,"Plaque, Amyloid",Others,2014-11-30,NCT02201524,2017-12-07,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL3655762,cyc-065,Lymphoma,Oncology,2021-07-12,NCT04983810,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL3657311,ifebemtinib,Pancreatic Neoplasms,Oncology,2022-12-08,NCT05827796,,False,TREATMENT,True,False,5,pending,,2016+
@@ -18416,7 +18416,7 @@ phase2_to_phase3,CHEMBL3707247,ozanimod,"Colitis, Ulcerative",Autoimmune,2012-12
 phase2_to_phase3,CHEMBL3707249,asm-024,Asthma,Respiratory,2010-08-31,NCT01190826,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL3707274,rosomidnar,Lymphoma,Oncology,2012-11-30,NCT01733238,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL3707275,voretigene neparvovec,Leber Congenital Amaurosis,Ophthalmology,2010-11-30,NCT01208389,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL3707276,vosoritide,Noonan Syndrome,Cardiovascular,2024-11-22,NCT06668805,2016-12-12,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL3707276,vosoritide,Noonan Syndrome,Cardiovascular,2024-11-22,NCT06668805,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL3707276,vosoritide,Dwarfism,Endocrine,2014-01-13,NCT02055157,2016-12-12,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL3707276,vosoritide,Achondroplasia,Others,2014-01-13,NCT02055157,2016-12-12,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL3707277,depatuxizumab mafodotin,Brain Neoplasms,Oncology,2015-02-17,NCT02343406,2015-01-04,True,TREATMENT,True,True,5,already_past,,2011-2015
@@ -18746,10 +18746,10 @@ phase2_to_phase3,CHEMBL3990021,vadastuximab talirine,"Leukemia, Myeloid, Acute",
 phase2_to_phase3,CHEMBL3990022,vonlerolizumab,"Carcinoma, Transitional Cell",Oncology,2017-04-27,NCT03029832,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL3990028,bleselumab,Psoriasis,Autoimmune,2012-04-30,NCT01585233,,False,TREATMENT,True,False,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL3990028,bleselumab,Skin Diseases,Others,2012-04-30,NCT01585233,,False,TREATMENT,True,False,5,not_advanced,0.0,2011-2015
-phase2_to_phase3,CHEMBL3990029,risankizumab,"Dermatitis, Atopic",Allergy,2018-12-27,NCT03706040,2016-02-29,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL3990029,risankizumab,"Dermatitis, Atopic",Allergy,2018-12-27,NCT03706040,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL3990029,risankizumab,"Spondylitis, Ankylosing",Autoimmune,2014-01-28,NCT02047110,2016-02-29,False,TREATMENT,True,False,5,advanced,1.0,2011-2015
-phase2_to_phase3,CHEMBL3990029,risankizumab,Hidradenitis Suppurativa,Infectious disease,2019-06-03,NCT03926169,2016-02-29,True,TREATMENT,True,True,5,already_past,,2016+
-phase2_to_phase3,CHEMBL3990029,risankizumab,Dermatitis,Others,2018-12-27,NCT03706040,2016-02-29,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL3990029,risankizumab,Hidradenitis Suppurativa,Infectious disease,2019-06-03,NCT03926169,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
+phase2_to_phase3,CHEMBL3990029,risankizumab,Dermatitis,Others,2018-12-27,NCT03706040,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL3990029,risankizumab,Asthma,Respiratory,2015-06-23,NCT02443298,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL3990032,telisotuzumab vedotin,"Carcinoma, Non-Small-Cell Lung",Oncology,2018-10-10,NCT03539536,2022-03-25,True,TREATMENT,True,True,5,advanced,1.0,2016+
 phase2_to_phase3,CHEMBL3990034,fidanacogene elaparvovec,Blood Coagulation Disorders,Hematology,2015-11-18,NCT02484092,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
@@ -19135,8 +19135,8 @@ phase2_to_phase3,CHEMBL4297504,beloranib,Craniopharyngioma,Oncology,2014-04-30,N
 phase2_to_phase3,CHEMBL4297504,beloranib,Weight Loss,Others,2012-08-31,NCT01666691,,False,TREATMENT,True,False,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL4297505,cenerimod,"Lupus Erythematosus, Systemic",Autoimmune,2015-06-01,NCT02472795,2022-12-13,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL4297505,cenerimod,Connective Tissue Diseases,Others,2018-12-21,NCT03742037,2022-12-13,True,TREATMENT,True,True,5,advanced,1.0,2016+
-phase2_to_phase3,CHEMBL4297507,delgocitinib,"Dermatitis, Atopic",Allergy,2018-12-28,NCT03725722,2023-09-05,True,TREATMENT,True,True,5,advanced,1.0,2016+
-phase2_to_phase3,CHEMBL4297507,delgocitinib,"Lupus Erythematosus, Discoid",Autoimmune,2019-07-09,NCT03958955,2023-09-05,True,TREATMENT,True,True,5,advanced,1.0,2016+
+phase2_to_phase3,CHEMBL4297507,delgocitinib,"Dermatitis, Atopic",Allergy,2018-12-28,NCT03725722,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
+phase2_to_phase3,CHEMBL4297507,delgocitinib,"Lupus Erythematosus, Discoid",Autoimmune,2019-07-09,NCT03958955,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL4297508,dorzagliatin,"Diabetes Mellitus, Type 2",Endocrine,2015-09-30,NCT02561338,2017-07-18,False,TREATMENT,True,False,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL4297509,elacestrant,Brain Diseases,Neurology,2022-08-31,NCT05386108,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL4297509,elacestrant,Breast Neoplasms,Oncology,2022-04-21,NCT04791384,2019-05-10,True,TREATMENT,True,True,5,already_past,,2016+
@@ -19565,7 +19565,7 @@ phase2_to_phase3,CHEMBL4298012,tesidolumab,Blindness,Ophthalmology,2012-01-25,NC
 phase2_to_phase3,CHEMBL4298016,frovocimab,Hypercholesterolemia,Metabolic,2013-06-30,NCT01890967,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL4298021,zagotenemab,Alzheimer Disease,Neurology,2018-04-30,NCT03518073,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL4298021,zagotenemab,Cognitive Dysfunction,Psychiatry,2018-04-30,NCT03518073,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
-phase2_to_phase3,CHEMBL4298023,m-1095,Psoriasis,Autoimmune,2018-07-31,NCT03384745,2024-05-14,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
+phase2_to_phase3,CHEMBL4298023,m-1095,Psoriasis,Autoimmune,2018-07-31,NCT03384745,2024-10-15,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL4298023,m-1095,Hidradenitis Suppurativa,Infectious disease,2022-04-25,NCT05322473,2024-05-14,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL4298023,m-1095,Folliculitis,Others,2022-04-25,NCT05322473,2024-05-14,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL4298024,bintrafusp alfa,Biliary Tract Neoplasms,Oncology,2019-03-26,NCT03833661,2018-10-01,True,TREATMENT,True,True,5,already_past,,2016+
@@ -19667,7 +19667,7 @@ phase2_to_phase3,CHEMBL4298180,darvadstrocel,Crohn Disease,Autoimmune,2009-06-30
 phase2_to_phase3,CHEMBL4298180,darvadstrocel,Rectal Fistula,Gastroenterology,2009-06-30,NCT01372969,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL4298181,resamirigene bilparvovec,Heart Failure,Cardiovascular,2023-10-20,NCT05598333,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL4298181,resamirigene bilparvovec,Neuronal Ceroid-Lipofuscinoses,Neurology,2023-05-17,NCT05791864,2017-08-02,False,TREATMENT,True,False,5,already_past,,2016+
-phase2_to_phase3,CHEMBL4298185,lonapegsomatropin,Turner Syndrome,Cardiovascular,2023-02-15,NCT05690386,2019-12-30,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL4298185,lonapegsomatropin,Turner Syndrome,Cardiovascular,2023-02-15,NCT05690386,2025-12-12,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL4298189,eladocagene exuparvovec,Aromatic amino acid decarboxylase deficiency,Others,2021-05-12,NCT04903288,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL4298190,omidubicel,"Anemia, Sickle Cell",Hematology,2012-09-30,NCT01590628,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL4298190,omidubicel,Hematologic Neoplasms,Oncology,2010-11-30,NCT01221857,2016-12-16,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
@@ -20218,7 +20218,7 @@ phase2_to_phase3,CHEMBL4650329,afimetoran,Connective Tissue Diseases,Others,2021
 phase2_to_phase3,CHEMBL4650330,rimtuzalcap,Essential Tremor,Neurology,2019-01-23,NCT03688685,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL4650331,inupadenant,Head and Neck Neoplasms,Oncology,2021-09-06,NCT05060432,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL4650332,etavopivat,Anemia,Hematology,2022-03-28,NCT04987489,2021-01-29,True,TREATMENT,True,True,5,already_past,,2016+
-phase2_to_phase3,CHEMBL4650332,etavopivat,Myelodysplastic Syndromes,Oncology,2022-11-15,NCT05568225,2021-01-29,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL4650332,etavopivat,Myelodysplastic Syndromes,Oncology,2022-11-15,NCT05568225,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL4650332,etavopivat,"Genetic Diseases, Inborn",Others,2022-03-28,NCT04987489,2021-01-29,True,TREATMENT,True,True,5,already_past,,2016+
 phase2_to_phase3,CHEMBL4650333,seralutinib,Familial Primary Pulmonary Hypertension,Cardiovascular,2020-11-12,NCT04456998,2023-12-28,True,TREATMENT,True,True,5,advanced,1.0,2016+
 phase2_to_phase3,CHEMBL4650334,aldumastat,Osteoarthritis,Others,2018-08-14,NCT03595618,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
@@ -20313,7 +20313,7 @@ phase2_to_phase3,CHEMBL4650481,becotatug,"Carcinoma, Non-Small-Cell Lung",Oncolo
 phase2_to_phase3,CHEMBL4650482,pimivalimab,Neoplasms,Oncology,2021-01-12,NCT04669899,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL4650483,erfonrilimab,"Carcinoma, Non-Small-Cell Lung",Oncology,2019-05-05,NCT03838848,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL4650484,alomfilimab,"Carcinoma, Hepatocellular",Oncology,2019-01-28,NCT03829501,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
-phase2_to_phase3,CHEMBL4650485,pirtobrutinib,"Purpura, Thrombocytopenic, Idiopathic",Autoimmune,2025-07-30,NCT06721013,2021-03-09,True,BASIC_SCIENCE,True,False,5,already_past,,2016+
+phase2_to_phase3,CHEMBL4650485,pirtobrutinib,"Purpura, Thrombocytopenic, Idiopathic",Autoimmune,2025-07-30,NCT06721013,,True,BASIC_SCIENCE,True,False,5,pending,,2016+
 phase2_to_phase3,CHEMBL4650485,pirtobrutinib,"Dendritic Cell Sarcoma, Interdigitating",Oncology,2019-03-15,NCT03740529,2021-03-09,True,TREATMENT,True,True,5,advanced,1.0,2016+
 phase2_to_phase3,CHEMBL4650486,zansecimab,COVID-19,Infectious disease,2020-04-20,NCT04342897,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL4650486,zansecimab,Lung Diseases,Respiratory,2020-04-20,NCT04342897,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
@@ -20343,7 +20343,7 @@ phase2_to_phase3,CHEMBL4650513,goflikicept,"Arthritis, Gouty",Metabolic,2018-03-
 phase2_to_phase3,CHEMBL4650513,goflikicept,Hyperuricemia,Others,2018-03-26,NCT04067492,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL4650514,batoclimab,Graves Ophthalmopathy,Autoimmune,2019-04-22,NCT03922321,2022-06-30,False,TREATMENT,True,False,5,advanced,1.0,2016+
 phase2_to_phase3,CHEMBL4650514,batoclimab,Hyperthyroidism,Endocrine,2023-05-15,NCT05907668,2022-11-06,False,TREATMENT,True,False,5,already_past,,2016+
-phase2_to_phase3,CHEMBL4650514,batoclimab,"Polyradiculoneuropathy, Chronic Inflammatory Demyelinating",Neurology,2025-08-28,NCT07188844,2022-11-06,True,TREATMENT,True,True,5,already_past,,2016+
+phase2_to_phase3,CHEMBL4650514,batoclimab,"Polyradiculoneuropathy, Chronic Inflammatory Demyelinating",Neurology,2025-08-28,NCT07188844,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL4650517,mesmulogene ancovacivec,"Carcinoma, Non-Small-Cell Lung",Oncology,2018-01-05,NCT03353675,2012-04-30,True,TREATMENT,True,True,5,already_past,,2016+
 phase2_to_phase3,CHEMBL4650518,plonmarlimab,"Lymphohistiocytosis, Hemophagocytic",Others,2023-04-07,NCT07034209,,False,TREATMENT,True,False,5,pending,,2016+
 phase2_to_phase3,CHEMBL4650519,uliledlimab,"Carcinoma, Non-Small-Cell Lung",Oncology,2021-11-02,NCT05001347,2024-03-28,True,TREATMENT,True,True,5,pending,,2016+
@@ -20770,7 +20770,7 @@ phase2_to_phase3,CHEMBL5095312,mecbotamab vedotin,"Carcinoma, Non-Small-Cell Lun
 phase2_to_phase3,CHEMBL5095313,fesomersen sodium,"Kidney Failure, Chronic",Others,2020-09-04,NCT04534114,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL5095315,trastuzumab imbotolimod,Biliary Tract Neoplasms,Oncology,2020-02-24,NCT04278144,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL5095316,zigakibart,"Glomerulonephritis, IGA",Autoimmune,2019-04-08,NCT03945318,2020-12-11,True,TREATMENT,True,True,5,advanced,1.0,2016+
-phase2_to_phase3,CHEMBL5095316,zigakibart,Multiple Myeloma,Oncology,2017-11-15,NCT03340883,2025-07-28,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
+phase2_to_phase3,CHEMBL5095316,zigakibart,Multiple Myeloma,Oncology,2017-11-15,NCT03340883,,True,TREATMENT,True,True,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL5095316,zigakibart,Proteinuria,Urology,2026-03-26,NCT07146906,2020-12-11,True,TREATMENT,True,True,5,already_past,,2016+
 phase2_to_phase3,CHEMBL5095324,stapokibart,"Dermatitis, Atopic",Allergy,2021-02-24,NCT04805411,2022-04-22,False,TREATMENT,True,False,5,advanced,1.0,2016+
 phase2_to_phase3,CHEMBL5095324,stapokibart,Disease,Others,2021-04-06,NCT04805398,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
@@ -20896,7 +20896,7 @@ phase2_to_phase3,CHEMBL513994,prx-08066 free base,"Pulmonary Disease, Chronic Ob
 phase2_to_phase3,CHEMBL514201,talmapimod,Bone Marrow Diseases,Hematology,2005-05-31,NCT00113893,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL514270,emicerfont,Irritable Bowel Syndrome,Gastroenterology,2006-10-14,NCT00421707,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL514270,emicerfont,"Phobia, Social",Psychiatry,2006-11-09,NCT00397722,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,CHEMBL514800,apremilast,"Dermatitis, Atopic",Allergy,2014-06-30,NCT02087943,2010-06-02,True,TREATMENT,True,True,5,already_past,,2011-2015
+phase2_to_phase3,CHEMBL514800,apremilast,"Dermatitis, Atopic",Allergy,2014-06-30,NCT02087943,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL514800,apremilast,Psoriasis,Autoimmune,2005-01-01,NCT00604682,2010-06-02,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL5170587,vk5211,Hip Fractures,Others,2015-10-30,NCT02578095,,True,TREATMENT,True,True,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CHEMBL517140,gsk189254,Narcolepsy,Psychiatry,2006-11-30,NCT00366080,,False,TREATMENT,True,False,5,not_advanced,0.0,2005-2010
@@ -21390,7 +21390,7 @@ phase2_to_phase3,CHEMBL598172,nelotanserin,Sleep Initiation and Maintenance Diso
 phase2_to_phase3,CHEMBL599,meloxicam,Agnosia,Neurology,2015-08-31,NCT02540265,2016-01-31,True,TREATMENT,True,True,5,advanced,1.0,2011-2015
 phase2_to_phase3,CHEMBL601,aminolevulinic acid,Papillomavirus Infections,Infectious disease,2021-05-31,NCT06439433,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL601,aminolevulinic acid,"Keratosis, Actinic",Oncology,2006-10-31,NCT02799030,1999-10-31,False,TREATMENT,True,False,5,already_past,,2005-2010
-phase2_to_phase3,CHEMBL601,aminolevulinic acid,Acne Vulgaris,Others,2019-07-11,NCT04018885,2025-11-19,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
+phase2_to_phase3,CHEMBL601,aminolevulinic acid,Acne Vulgaris,Others,2019-07-11,NCT04018885,,False,TREATMENT,True,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CHEMBL601719,crizotinib,"Carcinoma, Non-Small-Cell Lung",Oncology,2010-01-31,NCT00932451,2009-09-30,True,TREATMENT,True,True,5,already_past,,2005-2010
 phase2_to_phase3,CHEMBL603469,lestaurtinib,Psoriasis,Autoimmune,2005-06-30,NCT00236119,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,CHEMBL603469,lestaurtinib,"Thrombocythemia, Essential",Hematology,2007-12-31,NCT00586651,,True,TREATMENT,True,True,5,not_advanced,0.0,2005-2010
@@ -21558,7 +21558,7 @@ phase2_to_phase3,CHEMBL6068473,ompekimig,"Dermatitis, Atopic",Allergy,2023-08-22
 phase2_to_phase3,CHEMBL6068473,ompekimig,Eczema,Others,2023-08-22,NCT05995964,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL6068474,tilrekimig,"Dermatitis, Atopic",Allergy,2023-08-22,NCT05995964,2026-08-17,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL6068474,tilrekimig,Eczema,Others,2023-08-22,NCT05995964,2026-08-17,True,TREATMENT,True,True,5,pending,,2016+
-phase2_to_phase3,CHEMBL6068474,tilrekimig,Airway Obstruction,Respiratory,2025-05-20,NCT06977581,2026-08-17,True,TREATMENT,True,True,5,pending,,2016+
+phase2_to_phase3,CHEMBL6068474,tilrekimig,Airway Obstruction,Respiratory,2025-05-20,NCT06977581,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL6068475,zolacabtagene autoleucel,"Lupus Erythematosus, Systemic",Autoimmune,2025-07-14,NCT07015983,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL6068487,macupatide,"Diabetes Mellitus, Type 2",Endocrine,2025-10-16,NCT07215559,,True,TREATMENT,True,True,5,pending,,2016+
 phase2_to_phase3,CHEMBL6068487,macupatide,Obesity,Metabolic,2023-11-17,NCT06143956,,True,SCREENING,True,False,5,pending,,2016+
@@ -24910,7 +24910,7 @@ phase2_to_phase3,CODE:pp4001,pp4001,Paresthesia,Neurology,2011-07-31,NCT01406587
 phase2_to_phase3,CODE:pp4001,pp4001,Pain,Others,2011-07-31,NCT01406587,,True,TREATMENT,False,False,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CODE:pp4001,pp4001,Dysuria,Urology,2011-07-31,NCT01406587,,True,TREATMENT,False,False,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CODE:ppp001,ppp001,Cancer Pain,Oncology,2020-07-30,NCT04042545,2018-03-29,True,TREATMENT,False,False,5,already_past,,2016+
-phase2_to_phase3,CODE:ppp001,ppp001,Acute Pain,Others,2020-07-30,NCT04042545,2018-03-29,True,TREATMENT,False,False,5,already_past,,2016+
+phase2_to_phase3,CODE:ppp001,ppp001,Acute Pain,Others,2020-07-30,NCT04042545,,True,TREATMENT,False,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CODE:pr022,pr022,"Dermatitis, Atopic",Allergy,2017-12-04,NCT03351777,,True,TREATMENT,False,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,CODE:pr610,pr610,"Carcinoma, Non-Small-Cell Lung",Oncology,2012-08-31,NCT01631279,,True,TREATMENT,False,False,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,CODE:pra216,pra216,Asthma,Respiratory,2025-11-04,NCT07245368,,False,TREATMENT,False,False,5,pending,,2016+
@@ -25698,7 +25698,7 @@ phase2_to_phase3,CODE:tng462,tng462,Cholangiocarcinoma,Oncology,2023-05-26,NCT05
 phase2_to_phase3,CODE:tng908,tng908,Cholangiocarcinoma,Oncology,2022-03-23,NCT05275478,,True,TREATMENT,False,False,5,pending,,2016+
 phase2_to_phase3,CODE:tnm001,tnm001,Respiratory Syncytial Virus Infections,Infectious disease,2022-10-25,NCT05630573,2023-09-11,False,PREVENTION,False,False,5,pending,,2016+
 phase2_to_phase3,CODE:tnx102sl,tnx102sl,COVID-19,Infectious disease,2022-08-18,NCT05472090,,True,TREATMENT,False,False,5,pending,,2016+
-phase2_to_phase3,CODE:tnx102sl,tnx102sl,"Stress Disorders, Post-Traumatic",Psychiatry,2015-04-14,NCT02421679,2015-04-30,True,TREATMENT,False,False,5,advanced,1.0,2011-2015
+phase2_to_phase3,CODE:tnx102sl,tnx102sl,"Stress Disorders, Post-Traumatic",Psychiatry,2015-04-14,NCT02421679,2017-03-27,True,TREATMENT,False,False,5,advanced,1.0,2011-2015
 phase2_to_phase3,CODE:tnx1300,tnx1300,Emergencies,Others,2024-08-16,NCT06045793,,True,TREATMENT,False,False,5,pending,,2016+
 phase2_to_phase3,CODE:tnx1300,tnx1300,Cocaine-Related Disorders,Psychiatry,2024-08-16,NCT06045793,,True,TREATMENT,False,False,5,pending,,2016+
 phase2_to_phase3,CODE:tol3021,tol3021,Diabetes Mellitus,Endocrine,2019-06-17,NCT03895437,,True,TREATMENT,False,False,5,not_advanced,0.0,2016+
@@ -27573,7 +27573,7 @@ phase2_to_phase3,NAME:corticosteroidmethylprednisolone,corticosteroidmethylpredn
 phase2_to_phase3,NAME:corticosteroidprednisolone,corticosteroidprednisolone,Melanoma,Oncology,2008-07-31,NCT00623766,,True,TREATMENT,False,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,NAME:corticosteroidprednisone,corticosteroidprednisone,Melanoma,Oncology,2008-07-31,NCT00623766,,True,TREATMENT,False,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,NAME:corticosteroids,corticosteroids,"Leukemia, Lymphocytic, Chronic, B-Cell",Oncology,2011-10-31,NCT01414205,,True,TREATMENT,False,False,5,not_advanced,0.0,2011-2015
-phase2_to_phase3,NAME:corticosteroids,corticosteroids,Asthma,Respiratory,2013-07-31,NCT01948401,2004-11-30,False,,False,False,5,already_past,,2011-2015
+phase2_to_phase3,NAME:corticosteroids,corticosteroids,Asthma,Respiratory,2013-07-31,NCT01948401,2005-12-31,False,,False,False,5,already_past,,2011-2015
 phase2_to_phase3,NAME:corticosteroidtriamcinolone,corticosteroidtriamcinolone,Melanoma,Oncology,2008-07-31,NCT00623766,,True,TREATMENT,False,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,NAME:cov2presdtmaf03highdose,cov2presdtmaf03highdose,COVID-19,Infectious disease,2020-09-03,NCT04537208,,True,PREVENTION,False,False,5,not_advanced,0.0,2016+
 phase2_to_phase3,NAME:cov2presdtmaf03lowdose,cov2presdtmaf03lowdose,COVID-19,Infectious disease,2020-09-03,NCT04537208,,True,PREVENTION,False,False,5,not_advanced,0.0,2016+
@@ -30189,7 +30189,7 @@ phase2_to_phase3,NAME:ravpalpeg001mgkg,ravpalpeg001mgkg,Phenylketonurias,Neurolo
 phase2_to_phase3,NAME:ravpalpeg003mgkg,ravpalpeg003mgkg,Phenylketonurias,Neurology,2009-09-30,NCT00925054,,True,TREATMENT,False,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,NAME:ravpalpeg01mgkg,ravpalpeg01mgkg,Phenylketonurias,Neurology,2009-09-30,NCT00925054,,True,TREATMENT,False,False,5,not_advanced,0.0,2005-2010
 phase2_to_phase3,NAME:rbetv1,rbetv1,Hypersensitivity,Allergy,2008-10-31,NCT00901914,,False,TREATMENT,False,False,5,not_advanced,0.0,2005-2010
-phase2_to_phase3,NAME:rbv,rbv,"Hypertension, Portal",Cardiovascular,2012-07-31,NCT01687257,2012-09-30,True,TREATMENT,False,False,5,advanced,1.0,2011-2015
+phase2_to_phase3,NAME:rbv,rbv,"Hypertension, Portal",Cardiovascular,2012-07-31,NCT01687257,,True,TREATMENT,False,False,5,not_advanced,0.0,2011-2015
 phase2_to_phase3,NAME:rbv,rbv,Digestive System Diseases,Gastroenterology,2013-02-28,NCT01808248,2011-12-31,True,TREATMENT,False,False,5,already_past,,2011-2015
 phase2_to_phase3,NAME:rbv,rbv,Hepatitis C,Infectious disease,2009-07-31,NCT00996476,2011-12-31,False,TREATMENT,False,False,5,advanced,1.0,2005-2010
 phase2_to_phase3,NAME:rbv,rbv,Fibrosis,Others,2012-07-31,NCT01687257,2014-07-31,True,TREATMENT,False,False,5,advanced,1.0,2011-2015

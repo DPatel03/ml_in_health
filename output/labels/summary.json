@@ -4,22 +4,22 @@
   "approval_window_years": 7,
   "v1_labeled_rows": {
     "phase1_to_phase2": 1247,
-    "phase2_to_phase3": 3059,
+    "phase2_to_phase3": 3071,
     "phase3_to_approval": 829
   },
   "industry_trials": 79393,
-  "trial_drug_rows": 96130,
+  "trial_drug_rows": 96129,
   "drug_matching": {
     "skipped_ambiguous_or_empty": 347,
-    "skipped_combination": 11010,
+    "skipped_combination": 11011,
     "skipped_not_a_drug": 7209,
-    "matched_chembl": 56144,
+    "matched_chembl": 56143,
     "matched_name_only": 18455,
     "matched_research_code": 16621,
     "matched_chembl_alt_name": 3155,
     "matched_drugs_at_fda": 1755
   },
-  "drugs_in_scope": 29527,
+  "drugs_in_scope": 29526,
   "drugs_excluded_already_approved": 750,
   "phase2_mesh_programs_before_collapse": 32806,
   "phase2_area_programs_after_collapse": 15447,
@@ -31,10 +31,10 @@
       "pending": 4744
     },
     "phase2_to_phase3": {
-      "advanced": 1268,
-      "already_past": 750,
-      "not_advanced": 9042,
-      "pending": 4387
+      "advanced": 1257,
+      "already_past": 727,
+      "not_advanced": 9069,
+      "pending": 4394
     },
     "phase3_to_approval": {
       "advanced": 419,
@@ -55,11 +55,11 @@
     },
     {
       "transition": "phase2_to_phase3",
-      "n": 3059,
-      "our_rate": 0.226,
+      "n": 3071,
+      "our_rate": 0.222,
       "bio_rate": 0.289,
       "bio_n": 4933,
-      "gap_pct_points": -6.3,
+      "gap_pct_points": -6.7,
       "subset": "v1 label set (identified drug, US site)"
     },
     {
@@ -82,11 +82,11 @@
     },
     {
       "transition": "phase2_to_phase3",
-      "n": 4631,
-      "our_rate": 0.219,
+      "n": 4646,
+      "our_rate": 0.216,
       "bio_rate": 0.289,
       "bio_n": 4933,
-      "gap_pct_points": -7.0,
+      "gap_pct_points": -7.3,
       "subset": "identified drugs, any country"
     },
     {
@@ -109,11 +109,11 @@
     },
     {
       "transition": "phase2_to_phase3",
-      "n": 10310,
-      "our_rate": 0.123,
+      "n": 10326,
+      "our_rate": 0.122,
       "bio_rate": 0.289,
       "bio_n": 4933,
-      "gap_pct_points": -16.6,
+      "gap_pct_points": -16.7,
       "subset": "all industry drugs"
     },
     {

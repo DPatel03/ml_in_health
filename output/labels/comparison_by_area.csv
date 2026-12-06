@@ -13,20 +13,20 @@ phase1_to_phase2,Ophthalmology,15,0.867,0.716,88,15.1
 phase1_to_phase2,Others,34,0.471,0.636,154,-16.5
 phase1_to_phase2,Psychiatry,22,0.545,0.527,150,1.8
 phase1_to_phase2,Respiratory,4,0.75,0.559,179,19.1
-phase2_to_phase3,Allergy,62,0.226,0.283,92,-5.7
-phase2_to_phase3,Autoimmune,177,0.26,0.314,471,-5.4
-phase2_to_phase3,Cardiovascular,141,0.241,0.21,252,3.1
-phase2_to_phase3,Endocrine,141,0.284,0.266,293,1.8
+phase2_to_phase3,Allergy,64,0.188,0.283,92,-9.5
+phase2_to_phase3,Autoimmune,177,0.243,0.314,471,-7.1
+phase2_to_phase3,Cardiovascular,141,0.234,0.21,252,2.4
+phase2_to_phase3,Endocrine,142,0.282,0.266,293,1.6
 phase2_to_phase3,Gastroenterology,102,0.196,0.342,73,-14.6
 phase2_to_phase3,Hematology,112,0.277,0.481,106,-20.4
-phase2_to_phase3,Infectious disease,198,0.217,0.384,414,-16.7
+phase2_to_phase3,Infectious disease,200,0.215,0.384,414,-16.9
 phase2_to_phase3,Metabolic,99,0.303,0.45,149,-14.7
 phase2_to_phase3,Neurology,293,0.215,0.268,504,-5.3
-phase2_to_phase3,Oncology,759,0.252,0.246,1732,0.6
-phase2_to_phase3,Ophthalmology,78,0.269,0.355,200,-8.6
-phase2_to_phase3,Others,587,0.177,0.386,228,-20.9
+phase2_to_phase3,Oncology,761,0.248,0.246,1732,0.2
+phase2_to_phase3,Ophthalmology,80,0.262,0.355,200,-9.2
+phase2_to_phase3,Others,588,0.175,0.386,228,-21.1
 phase2_to_phase3,Psychiatry,146,0.185,0.268,164,-8.3
-phase2_to_phase3,Respiratory,131,0.168,0.219,215,-5.1
+phase2_to_phase3,Respiratory,133,0.165,0.219,215,-5.4
 phase2_to_phase3,Urology,33,0.182,0.15,40,3.2
 phase3_to_approval,Allergy,17,0.588,0.647,34,-5.9
 phase3_to_approval,Autoimmune,53,0.528,0.614,219,-8.6

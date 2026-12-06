@@ -1,7 +1,7 @@
 transition,disease_area,n,our_rate,bio_rate,bio_n,gap_pct_points
 phase1_to_phase2,Non-oncology,283,0.636,0.539,2786,9.7
 phase1_to_phase2,Oncology,675,0.456,0.488,1628,-3.2
-phase2_to_phase3,Non-oncology,2300,0.218,0.312,3201,-9.4
-phase2_to_phase3,Oncology,759,0.252,0.246,1732,0.6
+phase2_to_phase3,Non-oncology,2310,0.214,0.312,3201,-9.8
+phase2_to_phase3,Oncology,761,0.248,0.246,1732,0.2
 phase3_to_approval,Non-oncology,538,0.4,0.553,1433,-15.3
 phase3_to_approval,Oncology,232,0.414,0.439,495,-2.5

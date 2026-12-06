@@ -2,9 +2,9 @@ transition,cohort,n,our_rate
 phase1_to_phase2,2005-2010,426,0.545
 phase1_to_phase2,2011-2015,385,0.527
 phase1_to_phase2,2016+,436,0.47
-phase2_to_phase3,2005-2010,993,0.226
-phase2_to_phase3,2011-2015,826,0.24
-phase2_to_phase3,2016+,1240,0.218
+phase2_to_phase3,2005-2010,995,0.223
+phase2_to_phase3,2011-2015,829,0.233
+phase2_to_phase3,2016+,1247,0.215
 phase3_to_approval,2005-2010,298,0.376
 phase3_to_approval,2011-2015,275,0.44
 phase3_to_approval,2016+,256,0.406

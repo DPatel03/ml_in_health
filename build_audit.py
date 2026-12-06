@@ -162,7 +162,7 @@ def plot_decomposition(table: pd.DataFrame, train_rate: float, n_test: int, out:
     axes[0].set_xlabel("Brier difference, 95% CI (negative = better than benchmark)",
                        fontsize=8.5, color=INK2, loc="left")
     fig.suptitle("Phase 2 → 3: the edge over BIO is mostly base rate — "
-                 "the surviving skill lives in leak-proof features",
+                 "the residual per-drug skill is small and borderline",
                  fontsize=11, color=INK, x=0.01, ha="left")
     fig.text(0.01, 0.0, f"Test entries 2016–2021, {n_test} programs; drug-clustered "
              "bootstrap; LightGBM with out-of-fold Platt calibration.",

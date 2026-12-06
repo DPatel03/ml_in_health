@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 ILLUSTRATIVE_VALUE_IF_APPROVED = 1_000  # $M, hypothetical, same for every program and both scenarios
 
 # real pending programs from our own reliable watchlist -- one model>BIO, one model<BIO
-EXAMPLES = ["givastomig", "lutikizumab"]
+EXAMPLES = ["palbociclib", "envafolimab"]
 
 
 def phase3_to_approval_rates(bio_path: Path) -> pd.Series:

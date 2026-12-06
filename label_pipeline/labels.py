@@ -73,14 +73,19 @@ def apply_window(transitions: pd.DataFrame, cfg: LabelConfig) -> pd.DataFrame:
     return df
 
 
-def _trial_terms(aact: AactTables) -> tuple[dict[str, set[str]], dict[str, set[str]], dict[str, set[str]]]:
+def _trial_terms(aact: AactTables, mesh_ancestors: dict[str, set[str]] | None = None,
+                 ) -> tuple[dict[str, set[str]], dict[str, set[str]], dict[str, set[str]]]:
     listed = aact.conditions.groupby("nct_id").mesh_term.agg(set).to_dict()
     anc = aact.ancestors.groupby("nct_id").mesh_term.agg(set).to_dict()
-    # A term's ancestors are only certain when the trial has that one term, so build the lookup from those trials.
+    # Trial-derived fallback: a term's ancestors are only certain when the trial has that one term.
     ancestors_of: dict[str, set[str]] = defaultdict(set)
     for nct, terms in listed.items():
         if len(terms) == 1:
             ancestors_of[next(iter(terms))] |= anc.get(nct, set())
+    # The MeSH tree (label_pipeline/mesh.py) covers every descriptor; the union keeps the
+    # trial-derived entries for supplementary-concept terms the descriptor tree lacks.
+    for term, ancestors in (mesh_ancestors or {}).items():
+        ancestors_of[term] |= ancestors
     return listed, anc, ancestors_of
 
 
@@ -126,10 +131,11 @@ def _collapse_phase2_to_area(mesh_rows: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_transitions(trial_drugs: pd.DataFrame, aact: AactTables, approvals: pd.Series,
-                      first_entry_year: int) -> tuple[pd.DataFrame, dict[str, int]]:
+                      first_entry_year: int, mesh_ancestors: dict[str, set[str]] | None = None,
+                      ) -> tuple[pd.DataFrame, dict[str, int]]:
     """All programs entering Phase 1, 2 or 3, with entry_date and next_date (earliest qualifying next step)."""
     t = trial_drugs[["nct_id", "drug_id", "drug_name"]].merge(aact.trials, on="nct_id")
-    listed, anc, ancestors_of = _trial_terms(aact)
+    listed, anc, ancestors_of = _trial_terms(aact, mesh_ancestors)
     t["area"] = [area_for(listed.get(n, set()), anc.get(n, set())) for n in t.nct_id]
 
     approvals = approvals[approvals <= aact.snapshot]

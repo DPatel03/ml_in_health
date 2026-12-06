@@ -31,6 +31,12 @@ def test_name_keys_cover_parentheses_doses_and_forms():
     ("UK-390,957", False, False), ("Nexavar (Sorafenib, BAY43-9006)", False, False),
     # real comma-separated multi-drug lists still count
     ("belinostat, carboplatin, paclitaxel", True, False),
+    # a slash in a dose or rate is not a second drug
+    ("Drug X 10 mg/mL solution", False, False), ("DRUGY-100 100 mg/5 mL injection", False, False),
+    ("Insulin glargine 100 units/mL", False, False), ("ABC123 5 mg/kg", False, False),
+    ("XY-10 20 mg/day", False, False),
+    # real slash-separated drug pairs still count
+    ("paclitaxel/carboplatin", True, False), ("amlodipine/losartan", True, False),
 ])
 def test_name_flags(name, combo, not_drug):
     assert names.is_combination(name) is combo
@@ -173,6 +179,51 @@ def test_build_transitions_end_to_end():
     entry = {(r.transition, r.drug_id): r.entry_nct_id for r in labeled.itertuples()}
     assert entry == {("phase1_to_phase2", "CHEMBL_A"): "T1", ("phase2_to_phase3", "CHEMBL_A"): "T2",
                      ("phase3_to_approval", "CHEMBL_A"): "T3", ("phase2_to_phase3", "CHEMBL_B"): "T4"}
+
+
+def test_mesh_tree_ancestors_from_dot_prefixes(tmp_path):
+    from label_pipeline import mesh
+
+    tree = tmp_path / "mtrees.bin"
+    tree.write_text("Neoplasms;C04\nBreast Neoplasms;C04.588.180\n"
+                    "Triple Negative Breast Neoplasms;C04.588.180.390\n"
+                    "Gout;C05.550.354.500\n", encoding="utf-8")
+    got = mesh.load_ancestors(tree)
+    assert got["Triple Negative Breast Neoplasms"] == {"Breast Neoplasms", "Neoplasms"}
+    assert got["Breast Neoplasms"] == {"Neoplasms"}
+    assert got["Neoplasms"] == set()
+    assert got["Gout"] == set()  # intermediate numbers absent from the file are skipped
+
+
+def test_mesh_ancestors_rescue_others_area_and_enable_area_match():
+    # Without the MeSH tree, 'Fabry Disease' has no trial-derived ancestors: the program lands in
+    # 'Others' (which cannot area-match) and the metabolic Phase 3 is invisible. With the tree, the
+    # program classifies as Metabolic and the Phase 3 counts.
+    trials = pd.DataFrame({
+        "nct_id": ["N2", "N3"],
+        "phase": ["PHASE2", "PHASE3"],
+        "level": [2, 3],
+        "start": [D("2010-01-01"), D("2012-01-01")],
+        "has_us_site": [True, True],
+        "primary_purpose": ["TREATMENT"] * 2,
+    })
+    conditions = pd.DataFrame({"nct_id": ["N2", "N3"], "mesh_term": ["Fabry Disease", "Obesity"]})
+    tables = AactTables(trials=trials, interventions=pd.DataFrame(), other_names=pd.Series(dtype=object),
+                        conditions=conditions, ancestors=pd.DataFrame(columns=["nct_id", "mesh_term"]),
+                        snapshot=SNAPSHOT)
+    trial_drugs = pd.DataFrame({"nct_id": ["N2", "N3"], "drug_id": ["CHEMBL_M"] * 2, "drug_name": ["m"] * 2})
+    no_approvals = pd.Series(dtype="datetime64[ns]")
+
+    without, _ = labels.build_transitions(trial_drugs, tables, no_approvals, first_entry_year=2005)
+    p2 = without[without.transition == "phase2_to_phase3"]
+    assert p2.disease_area.iat[0] == "Others" and pd.isna(p2.next_date.iat[0])
+
+    mesh_ancestors = {"Fabry Disease": {"Metabolic Diseases", "Lipid Metabolism, Inborn Errors"}}
+    fixed, _ = labels.build_transitions(trial_drugs, tables, no_approvals, first_entry_year=2005,
+                                        mesh_ancestors=mesh_ancestors)
+    p2 = fixed[fixed.transition == "phase2_to_phase3"]
+    assert p2.disease_area.iat[0] == "Metabolic"
+    assert p2.next_date.iat[0] == D("2012-01-01")
 
 
 def test_entry_trial_is_per_area_and_ties_break_to_lowest_nct_id():

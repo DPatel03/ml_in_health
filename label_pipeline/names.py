@@ -17,6 +17,9 @@ _FORMS = re.compile(
     r"delayed[- ]release|er|xr|sr|cr|odt|film[- ]coated|for injection|powder|lyophilized|concentrate|syrup|"
     r"suppository|vaginal|ophthalmic)\b", re.I)
 _DOSE = re.compile(r"\b\d+([.,]\d+)?\s*(mg/kg|mg/m2|mg/m²|mcg/kg|mg/ml|mg|mcg|µg|ug|g|ml|iu|units?|u|%|mmol|meq|nmol)\b", re.I)
+# "/ mL", "/5 mL", "/kg", "/day": the denominator of a dose or rate, not a second drug.
+_DOSE_SLASH = re.compile(r"/\s*\d*([.,]\d+)?\s*(ml|l|dl|kg|m2|m²|day|dose|week|wk|hr|hour|h|min|"
+                         r"actuation|puff|spray|units?|iu)\b", re.I)
 _LONE_NUMBER = re.compile(r"(?<![a-z0-9-])\d+([.,]\d+)?(?![a-z0-9-])", re.I)
 _PREFIX = re.compile(r"^(n|l|d|dl|\[1[14]c\]|1[14]c)[- ]", re.I)  # n-acetylcysteine, l-arginine, [14C]-labelled drug
 _BIOSIMILAR_SUFFIX = re.compile(r"-[a-z]{4}$")  # rituximab-abbs
@@ -53,7 +56,11 @@ def is_combination(name: str) -> bool:
     'Zoster Vaccine, Live' and 'AN2728 Cream, 2%' stay single drugs, while
     'belinostat, carboplatin, paclitaxel' still counts as a combination."""
     s = str(name)
-    if _COMBINATION.search(s):
+    # a slash in '10 mg/mL' or '100 mg/5 mL' is a dose denominator, not a second drug, so dose
+    # text comes out before the separator test (denominator first: _DOSE would eat '5 mL' and
+    # leave the bare slash behind)
+    separators = _DOSE.sub(" ", _DOSE_SLASH.sub(" ", s))
+    if _COMBINATION.search(separators):
         return True
     cleaned = re.sub(r"\(.*?\)|\[.*?\]", " ", s)
     cleaned = _FORMS.sub(" ", _DOSE.sub(" ", cleaned))

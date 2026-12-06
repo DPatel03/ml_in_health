@@ -12,7 +12,7 @@ The code that applies these rules is `build_labels.py` (plus the `label_pipeline
 
 ## 2. Which drug a trial is testing
 - Drugs in the trial's **experimental** arm. If a trial has no arm information, all its drugs.
-- Left out: placebo, saline, standard of care, and anything that names two or more drugs at once (combinations, regimens like FOLFOX). BIO leaves out combinations as well.
+- Left out: placebo, saline, standard of care, and anything that names two or more drugs at once (combinations, regimens like FOLFOX). BIO leaves out combinations as well. A slash inside a dose or rate ("10 mg/mL", "5 mg/kg", "2 actuations/day") is not a combination separator; dose text is stripped before the separator test.
 
 ## 3. One ID per drug
 Each drug name is looked up in this order. The first match wins.
@@ -26,7 +26,7 @@ A name that points at two different drugs is skipped, never guessed.
 ## 4. Disease
 - The disease terms NLM assigns to each trial (MeSH terms in `browse_conditions`).
 - A Phase 2 → 3 program is one **drug + one BIO disease area** (not one row per MeSH term). Programs without a listed condition cannot be disease-matched and are excluded from this step. MeSH is still used to decide whether a later Phase 3 matches; then rows collapse to the area. A single oncology basket trial that lists 30 tumor terms is one Oncology program, not 30.
-- A Phase 3 trial counts if (a) it MeSH-matches any term in the area (same / narrower / broader term), or (b) the Phase 3 trial maps to the same specific BIO disease area, including areas represented in a multi-condition trial. Listed conditions take precedence over their broader ancestors. “Others” and “Unknown” alone cannot establish a match. (b) recovers cases the MeSH-ancestor table misses (~43% of listed terms have no known ancestors).
+- A Phase 3 trial counts if (a) it MeSH-matches any term in the area (same / narrower / broader term), or (b) the Phase 3 trial maps to the same specific BIO disease area, including areas represented in a multi-condition trial. Listed conditions take precedence over their broader ancestors. “Others” and “Unknown” alone cannot establish a match. Term ancestry comes from NLM's MeSH tree (`external/mesh/mtrees2025.bin`, every descriptor covered), supplemented by trial-derived ancestors for supplementary-concept terms the descriptor tree lacks; (b) still recovers matches for terms outside both.
 - An earlier MeSH-level version produced ~8k Phase 2 → 3 labeled rows from ~2.3k drugs (median 2 MeSH rows per drug, max 57). Drugs with more MeSH terms looked more successful because basket breadth is a confound. Collapsing to area removes that.
 
 ## 5. Phases

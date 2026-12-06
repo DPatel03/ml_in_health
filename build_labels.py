@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 from label_pipeline import aact as aact_mod
-from label_pipeline import bio, chembl, drugs, fda, labels
+from label_pipeline import bio, chembl, drugs, fda, labels, mesh
 
 log = logging.getLogger("build_labels")
 ROOT = Path(__file__).resolve().parent
@@ -40,6 +40,7 @@ class Args:
     sensitivity: tuple[int, ...]
     first_entry_year: int
     fetch_chembl: bool
+    mesh_file: Path
 
 
 def parse_args(argv: list[str] | None = None) -> Args:
@@ -55,11 +56,13 @@ def parse_args(argv: list[str] | None = None) -> Args:
     p.add_argument("--sensitivity", type=int, nargs="*", default=[3, 5, 7], help="other windows to report")
     p.add_argument("--first-entry-year", type=int, default=2005)
     p.add_argument("--fetch-chembl", action="store_true", help="re-download the ChEMBL dictionary")
+    p.add_argument("--mesh-file", type=Path, default=mesh.DEFAULT_TREE,
+                   help="NLM mtrees file for full MeSH ancestry; missing file falls back to trial-derived ancestors")
     a = p.parse_args(argv)
     if min([a.window_years, *a.sensitivity]) < 1 or a.approval_extra_years < 0:
         p.error("All success windows must be >= 1 and --approval-extra-years >= 0")
     return Args(a.aact_dir, a.fda_dir, a.chembl_file, a.bio_pdf, a.bio_csv, a.out_dir, a.window_years,
-                a.approval_extra_years, tuple(a.sensitivity), a.first_entry_year, a.fetch_chembl)
+                a.approval_extra_years, tuple(a.sensitivity), a.first_entry_year, a.fetch_chembl, a.mesh_file)
 
 
 def _with_bio(ours: pd.DataFrame, on: list[str], ref: pd.DataFrame) -> pd.DataFrame:
@@ -111,7 +114,14 @@ def run(a: Args) -> dict[str, object]:
     tables = aact_mod.load(a.aact_dir)
     log.info("AACT snapshot %s: %s industry Phase 1-3 trials", tables.snapshot.date(), len(tables.trials))
     trial_drugs, match_stats = drugs.map_trial_drugs(tables, resolver)
-    transitions, scope_stats = labels.build_transitions(trial_drugs, tables, approvals, a.first_entry_year)
+    if a.mesh_file.is_file():
+        mesh_ancestors = mesh.load_ancestors(a.mesh_file)
+        log.info("MeSH tree %s: ancestors for %s descriptors", a.mesh_file.name, len(mesh_ancestors))
+    else:
+        mesh_ancestors = None
+        log.warning("MeSH tree %s not found; falling back to trial-derived ancestors only", a.mesh_file)
+    transitions, scope_stats = labels.build_transitions(trial_drugs, tables, approvals, a.first_entry_year,
+                                                        mesh_ancestors)
     cfg = labels.LabelConfig(snapshot=tables.snapshot, window_years=a.window_years,
                              approval_extra_years=a.approval_extra_years, first_entry_year=a.first_entry_year)
     labeled = labels.apply_window(transitions, cfg)

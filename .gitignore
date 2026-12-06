@@ -1,6 +1,7 @@
 # Raw and downloaded data: too large for git or not ours to redistribute.
 # See "Data" in README.md for where each file comes from and where to put it.
 aact_export.zip/
+aact_parquet/
 clean_trial_dataset.csv
 clean_trial_dataset.xlsx
 unmatched_drug_names.csv

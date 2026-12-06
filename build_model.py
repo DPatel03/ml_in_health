@@ -36,6 +36,14 @@ NUMERIC = ["number_of_arms", "sponsor_track_record", "has_sponsor_history",
            "years_since_prior_phase", "has_prior_phase_history"]
 CATEGORICAL = ["phase", "allocation", "intervention_model", "masking", "disease_area",
                "primary_purpose", "primary_endpoint_type"]
+# The safe set keeps only features verifiable at phase entry: dated orphan designations, trials
+# registered before entry, window-gated sponsor history, and the entry trial's phase/disease area.
+# The snapshot-text and design fields above add no measurable skill (build_audit.py), so the safe
+# set is the default and the full set remains available for comparison via --feature-set full.
+SAFE_NUMERIC = ["sponsor_track_record", "has_sponsor_history", "has_orphan_designation",
+                "years_since_prior_phase", "has_prior_phase_history"]
+SAFE_CATEGORICAL = ["phase", "disease_area"]
+FEATURE_SETS = {"safe": (SAFE_NUMERIC, SAFE_CATEGORICAL), "full": (NUMERIC, CATEGORICAL)}
 N_BOOT = 2000
 # AACT phases whose trials count as the step before each entry (Phase 1/2 is a Phase 2 entry, as in labels).
 PRIOR_PHASES = {
@@ -249,15 +257,17 @@ def clustered_bootstrap_ci(diff: np.ndarray, groups: np.ndarray, n_boot: int = N
 
 
 def default_kind(transition: str) -> str:
-    # With the proposal feature set (endpoint, biomarker, orphan, prior-phase), LightGBM beats
-    # logistic on every step. Logistic remains available via --model logistic.
+    # LightGBM is the reported default. The family was originally chosen by comparing held-out test
+    # results, so the choice inherits test-set reuse; the logistic comparison is kept alongside
+    # (output/model/logistic_baseline/) with the same recalibration so the comparison stays fair.
     return "lightgbm"
 
 
-def make_model(kind: str, numeric: list[str] = NUMERIC, transition: str = "phase2_to_phase3") -> Pipeline:
+def make_model(kind: str, numeric: list[str] = NUMERIC, transition: str = "phase2_to_phase3",
+               categorical: list[str] = CATEGORICAL) -> Pipeline:
     pre = ColumnTransformer([
         ("num", Pipeline([("impute", SimpleImputer(strategy="median", keep_empty_features=True)), ("scale", StandardScaler())]), numeric),
-        ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
+        ("cat", OneHotEncoder(handle_unknown="ignore"), categorical),
     ])
     clf = (LogisticRegression(max_iter=1000) if kind == "logistic" else
            LGBMClassifier(**MODEL_PARAMS[transition], reg_lambda=1.0, verbosity=-1, n_jobs=1, random_state=0))
@@ -269,6 +279,13 @@ def log_odds(probabilities: np.ndarray) -> np.ndarray:
     return np.log(p / (1 - p)).reshape(-1, 1)
 
 
+def clipped_log_loss(y: np.ndarray, p: np.ndarray) -> float:
+    """Log loss with the same clip the model's probabilities get. A small training area with a
+    0% or 100% observed rate would otherwise hand the area benchmark an infinite log loss on the
+    first opposing test outcome, making that column a tail artifact rather than a comparison."""
+    return log_loss(y, np.clip(p, 1e-6, 1 - 1e-6), labels=[0, 1])
+
+
 def fit_calibrator(model: Pipeline, train: pd.DataFrame, columns: list[str]) -> LogisticRegression:
     folds = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)
     oof = cross_val_predict(model, train[columns], train.label, groups=train.drug_id,
@@ -278,17 +295,19 @@ def fit_calibrator(model: Pipeline, train: pd.DataFrame, columns: list[str]) -> 
 
 
 def fit_and_evaluate(df: pd.DataFrame, bio_flat: float, bio_area: pd.Series, kind: str = "logistic",
-                     transition: str = "phase2_to_phase3") -> dict:
-    numeric = NUMERIC + (["genetic_evidence_score"] if "genetic_evidence_score" in df else [])
-    columns = numeric + CATEGORICAL
-    model = make_model(kind, numeric, transition)
+                     transition: str = "phase2_to_phase3", feature_set: str = "safe") -> dict:
+    base_numeric, categorical = FEATURE_SETS[feature_set]
+    numeric = base_numeric + (["genetic_evidence_score"] if "genetic_evidence_score" in df else [])
+    columns = numeric + categorical
+    model = make_model(kind, numeric, transition, categorical)
     train, test = df[df.split == "train"], df[df.split == "test"]
     if train.label.nunique() < 2 or test.empty:
         raise ValueError(f"not enough data to fit: {len(train)} train / {len(test)} test rows")
     model.fit(train[columns], train.label)
     proba = model.predict_proba(test[columns])[:, 1]
-    if kind == "lightgbm":
-        proba = fit_calibrator(model, train, columns).predict_proba(log_odds(proba))[:, 1]
+    # both families get the same grouped out-of-fold recalibration, so the comparison between them
+    # is like-for-like (previously only LightGBM was recalibrated, tilting the family choice)
+    proba = fit_calibrator(model, train, columns).predict_proba(log_odds(proba))[:, 1]
     frac_pos, mean_pred = calibration_curve(test.label, proba, n_bins=5, strategy="quantile")
 
     # our own training-years rate by disease area: the fairest baseline, since it's scored on the same
@@ -307,17 +326,17 @@ def fit_and_evaluate(df: pd.DataFrame, bio_flat: float, bio_area: pd.Series, kin
         brier_bench = brier_score_loss(y, bench)
         lo, hi = clustered_bootstrap_ci(model_sq_err - (bench - y) ** 2, test.drug_id.to_numpy())
         vs[name] = {"brier": brier_bench, "skill": 1 - brier_model / brier_bench, "diff": brier_model - brier_bench,
-                    "diff_ci": (lo, hi), "log_loss": log_loss(y, bench, labels=[0, 1])}
+                    "diff_ci": (lo, hi), "log_loss": clipped_log_loss(y, bench)}
 
     return {
-        "model": kind, "n_train": len(train), "n_test": len(test),
+        "model": kind, "features": feature_set, "n_train": len(train), "n_test": len(test),
         "train_years": (int(train.entry_date.dt.year.min()), int(train.entry_date.dt.year.max())),
         "test_years": (int(test.entry_date.dt.year.min()), int(test.entry_date.dt.year.max())),
         "train_positive_rate": train.label.mean(), "test_positive_rate": test.label.mean(),
         "brier_model": brier_model,
         "vs_benchmarks": vs,
-        "log_loss_model": log_loss(y, proba, labels=[0, 1]),
-        "log_loss_area": log_loss(y, benchmarks["train-years area rate"], labels=[0, 1]),
+        "log_loss_model": clipped_log_loss(y, proba),
+        "log_loss_area": clipped_log_loss(y, benchmarks["train-years area rate"]),
         "calibration_curve": list(zip(mean_pred.round(3), frac_pos.round(3))),
         "bio_flat": bio_flat,
     }
@@ -344,7 +363,8 @@ def plot_calibration(results: dict, transition: str, out: Path) -> None:
 
 
 def results_rows(transition: str, r: dict) -> list[dict]:
-    base = {"transition": transition, "model": r["model"], "n_train": r["n_train"], "n_test": r["n_test"],
+    base = {"transition": transition, "model": r["model"], "features": r["features"],
+            "n_train": r["n_train"], "n_test": r["n_test"],
             "train_years": "-".join(map(str, r["train_years"])), "test_years": "-".join(map(str, r["test_years"])),
             "train_rate": round(r["train_positive_rate"], 4), "test_rate": round(r["test_positive_rate"], 4),
             "model_brier": round(r["brier_model"], 4), "model_log_loss": round(r["log_loss_model"], 4)}
@@ -354,7 +374,7 @@ def results_rows(transition: str, r: dict) -> list[dict]:
 
 
 def print_results(transition: str, r: dict) -> None:
-    print(f"\n=== {TITLES[transition]} ===")
+    print(f"\n=== {TITLES[transition]} ({r['model']}, {r['features']} features) ===")
     print(f"n_train={r['n_train']} ({r['train_years'][0]}-{r['train_years'][1]}, rate {r['train_positive_rate']:.3f})  "
           f"n_test={r['n_test']} ({r['test_years'][0]}-{r['test_years'][1]}, rate {r['test_positive_rate']:.3f})")
     print(f"Brier -- model: {r['brier_model']:.4f}")
@@ -372,6 +392,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--transitions", type=Path, default=HERE / "output" / "labels" / "transitions.csv")
     p.add_argument("--bio", type=Path, default=HERE / "external" / "bio" / "bio2021_phase_transitions.csv")
     p.add_argument("--model", choices=["logistic", "lightgbm"], help="override the default for the selected steps")
+    p.add_argument("--feature-set", choices=sorted(FEATURE_SETS), default="safe",
+                   help="safe: only features verifiable at phase entry (default); full: adds the "
+                        "snapshot-text and design fields for comparison")
     p.add_argument("--genetic-evidence", type=Path, help="optional retrospective genetic scores")
     p.add_argument("--orphan", type=Path, default=DEFAULT_ORPHAN,
                    help="FDA orphan designation CSV from build_designations.py")
@@ -412,7 +435,8 @@ def main(argv: list[str] | None = None) -> int:
             scores = pd.read_csv(a.genetic_evidence).set_index("drug_id").genetic_evidence_score
             df["genetic_evidence_score"] = df.drug_id.map(scores)
         try:
-            results = fit_and_evaluate(df, *load_bio_rates(a.bio, transition), kind=kind, transition=transition)
+            results = fit_and_evaluate(df, *load_bio_rates(a.bio, transition), kind=kind,
+                                       transition=transition, feature_set=a.feature_set)
         except ValueError as exc:
             print(f"error: {TITLES[transition]}: {exc}", file=sys.stderr)
             return 1

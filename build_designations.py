@@ -66,23 +66,13 @@ def parse_oopd_export(raw_path: Path) -> pd.DataFrame:
         "status": table["Orphan Designation Status"].astype(str),
         "indication": table.get("Orphan Designation"),
     })
-    out = out[out.designation_date.notna() & out.status.str.contains(_ACTIVE)].copy()
+    # Withdrawn/revoked rows must be kept: a designation withdrawn after a program's entry was still
+    # real at entry, and orphan_at_entry bounds each row by its own withdrawal date. OOPD's withdrawn
+    # status reads "Designated/Designation Withdrawn or Revoked", which the active pattern happens to
+    # match; the explicit second pattern keeps that load-bearing behavior from resting on a substring.
+    recognized = out.status.str.contains(_ACTIVE) | out.status.str.contains(_WITHDRAWN)
+    out = out[out.designation_date.notna() & recognized].copy()
     return out.reset_index(drop=True)
-
-
-def designation_key_index(designations: pd.DataFrame) -> dict[str, pd.Timestamp]:
-    """name_key -> earliest still-active designation date."""
-    earliest: dict[str, pd.Timestamp] = {}
-    for row in designations.itertuples(index=False):
-        names = [row.generic_name]
-        if isinstance(row.trade_name, str) and row.trade_name.strip():
-            names.append(row.trade_name)
-        for name in names:
-            for key in name_keys(name):
-                prev = earliest.get(key)
-                if prev is None or row.designation_date < prev:
-                    earliest[key] = row.designation_date
-    return earliest
 
 
 def orphan_at_entry(drug_names: pd.Series, entry_dates: pd.Series,

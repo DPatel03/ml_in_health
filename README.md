@@ -22,17 +22,21 @@ Full eligibility and matching rules are in [LABEL_RULES.md](LABEL_RULES.md).
 
 ## Model evaluation
 
-The models use retrospective features intended to describe phase entry: trial design, disease area, sponsor history, primary endpoint type, biomarker-selected eligibility, FDA orphan designation (dated before entry), and prior-phase history (whether the drug had an earlier-phase trial started and registered before entry, and years since the first one). Endpoint, biomarker, and trial-design fields use the current registry snapshot; their historical values at entry are not verified. Testing begins in 2016. Every training program must have completed its full observation window before January 1, 2016. That makes 2010 the last eligible training entry year for the five-year steps and 2008 for approval. Within each model, a drug appears on only one side of the split. Eligibility uses the available registry snapshot, so these are retrospective evaluations.
+The models use retrospective features intended to describe phase entry: disease area, sponsor history, FDA orphan designation (dated before entry), and prior-phase history (whether the drug had an earlier-phase trial started and registered before entry, and years since the first one). Trial design, primary endpoint type, and biomarker-selected eligibility come from the current registry snapshot — their historical values at entry are not verified — so they are kept out of the default models and evaluated separately in the `full` feature set. Testing begins in 2016. Every training program must have completed its full observation window before January 1, 2016. That makes 2010 the last eligible training entry year for the five-year steps and 2008 for approval. Within each model, a drug appears on only one side of the split. Eligibility uses the available registry snapshot, so these are retrospective evaluations.
+
+The shipped models use only the **entry-time-safe feature set**: sponsor track record, prior-phase history, orphan designation, phase, and disease area — nothing a sponsor can amend after the trial starts. The snapshot-text and design fields are available via `--feature-set full`; the audit below finds they carry no measurable signal, so dropping them costs nothing and removes the registry-amendment leakage risk.
 
 | Step | Model | Train / test programs | Model Brier | BIO by area Brier | Relative change in error |
 |---|---|---:|---:|---:|---|
-| Phase 1 → 2 | Recalibrated LightGBM | 426 / 440 | 0.2552 | 0.2456 | 3.9% higher |
-| Phase 2 → 3 | Recalibrated LightGBM | 1,011 / 1,100 | 0.1742 | 0.1892 | 7.9% lower |
-| Phase 3 → approval | Recalibrated LightGBM | 207 / 261 | 0.2439 | 0.2552 | 4.4% lower |
+| Phase 1 → 2 | Recalibrated LightGBM, safe features | 426 / 440 | 0.2596 | 0.2456 | 5.7% higher |
+| Phase 2 → 3 | Recalibrated LightGBM, safe features | 1,011 / 1,100 | 0.1738 | 0.1892 | 8.1% lower |
+| Phase 3 → approval | Recalibrated LightGBM, safe features | 207 / 261 | 0.2436 | 0.2552 | 4.5% lower |
 
-Lower Brier scores mean that the predicted probabilities were closer to the observed outcomes. The Phase 2 model's error difference against BIO by area was -0.0150 (95% interval -0.0209 to -0.0092, resampling whole drugs). Phase 3 also beats BIO by area on point estimate, but its interval still spans zero. Phase 1 remains worse than BIO by area. See [all benchmark results](output/model/baseline_results.csv).
+Lower Brier scores mean that the predicted probabilities were closer to the observed outcomes. The Phase 2 model's error difference against BIO by area was -0.0153 (95% interval -0.0213 to -0.0093, resampling whole drugs). Phase 3 also beats BIO by area on point estimate, but its interval still spans zero. Phase 1 remains worse than BIO by area. See [all benchmark results](output/model/baseline_results.csv), the [full-feature comparison](output/model/full_features/baseline_results.csv), and the [logistic comparison](output/model/logistic_baseline/baseline_results.csv). Both families now receive the same out-of-fold recalibration; with that fairness fix the logistic model matches LightGBM at Phase 2 → 3 and is better on the two small-sample steps, so the family choice — originally made by comparing held-out results — should be treated as unresolved rather than a LightGBM win.
 
-**Proposal feature coverage.** Endpoint type comes from AACT `design_outcomes`. Biomarker selection is approximated with keyword rules in the inclusion text, excluding recognized exclusion sections and explicitly optional marker requirements. This heuristic can still misclassify complex eligibility language (exclusion lists such as "positive for HIV" don't count, and the kidney lab "eGFR" is not read as the EGFR gene). Both come from the snapshot's current registry text, which sponsors can amend after a trial starts. Orphan designation comes from FDA's OOPD listing (`build_designations.py`), matched by drug name and required to predate entry. Prior-phase history comes from trial-level records (`trial_drugs.csv`), so the 2005 entry cutoff in the label table doesn't hide earlier phases. Phase 1 trials weren't required to be registered before 2007, so Phase 2 entries in the training years have recorded Phase 1 history less often (26% vs 49% in test). True prior-phase effect sizes are too sparsely / late-posted in AACT to use without leakage. The prior step's success rate isn't usable either: an outcome known before entry is almost always a failure, because a success would have to precede the entry being scored. Fast Track / Breakthrough Therapy lack a public historical drug-level table, so they are not included. Open Targets genetic evidence remains optional and off by default because today's snapshot was not available at historical entry.
+**What the edge over BIO actually is.** `build_audit.py` decomposes the headline Phase 2 → 3 comparison. A constant prediction at the training base rate already beats BIO by area by -0.0141, because the five-year registered-trial label has a lower base rate (22.4%) than what BIO measures (28.9%) — most of the headline gap is that definitional mismatch, not prediction. The defensible claim is the margin over our **own-label disease-area rates**: -0.0030 (95% interval -0.0057 to -0.0003) for the safe LightGBM, consistent in direction across both families and both feature sets, and robust to excluding the artifact-prone "Others" area (-0.0039, interval -0.0070 to -0.0006). A seven-year-window rerun, where the label's base rate (28.6-30.3%) matches BIO's definition, still beats BIO by area significantly (-0.0083 safe, -0.0102 full). The snapshot-only feature set scores exactly at the constant, which is why those fields are excluded by default. See [the decomposition figure](output/model/audit_phase2_to_phase3.png) and tables (`audit_phase2_to_phase3*.csv`).
+
+**Proposal feature coverage.** Endpoint type and biomarker selection are built and evaluated in the `full` feature set but excluded from the shipped models (see the audit above: no measurable signal, and their historical values at entry cannot be verified). Endpoint type comes from AACT `design_outcomes`. Biomarker selection is approximated with keyword rules in the inclusion text, excluding recognized exclusion sections and explicitly optional marker requirements. This heuristic can still misclassify complex eligibility language (exclusion lists such as "positive for HIV" don't count, and the kidney lab "eGFR" is not read as the EGFR gene). Both come from the snapshot's current registry text, which sponsors can amend after a trial starts. Orphan designation comes from FDA's OOPD listing (`build_designations.py`), matched by drug name and required to predate entry. Prior-phase history comes from trial-level records (`trial_drugs.csv`), so the 2005 entry cutoff in the label table doesn't hide earlier phases. Phase 1 trials weren't required to be registered before 2007, so Phase 2 entries in the training years have recorded Phase 1 history less often (26% vs 49% in test). True prior-phase effect sizes are too sparsely / late-posted in AACT to use without leakage. The prior step's success rate isn't usable either: an outcome known before entry is almost always a failure, because a success would have to precede the entry being scored. Fast Track / Breakthrough Therapy lack a public historical drug-level table, so they are not included. Open Targets genetic evidence remains optional and off by default because today's snapshot was not available at historical entry.
 
 Sponsor history includes all three transitions. Both successes and failures enter the history after the full window closes. Calibrators use out-of-fold training predictions with each drug kept in one fold. Final enrollment and site counts are excluded as model inputs. Genetic scores can be added for a separate retrospective comparison, for example:
 
@@ -48,12 +52,12 @@ The valuation example holds the BIO Phase 3 → approval rate and a hypothetical
 
 | Program | BIO Phase 2 → 3 | Model Phase 2 → 3 | BIO value | Model value |
 |---|---:|---:|---:|---:|
-| Givastomig, oncology | 24.6% | 27.2% | $108.0M | $119.4M |
-| Lutikizumab, autoimmune | 31.4% | 28.7% | $192.9M | $176.4M |
+| Givastomig, oncology | 24.6% | 27.5% | $108.0M | $120.7M |
+| Lutikizumab, autoimmune | 31.4% | 24.4% | $192.9M | $149.9M |
 
 **Chained watchlist.** [watchlist_all_transitions.csv](output/model/watchlist_all_transitions.csv) scores all 995 unresolved programs (50 at Phase 1 → 2, 554 at Phase 2 → 3, 391 at Phase 3 → approval) and carries each through to approval. The pending step uses the model evaluated above for that step. Later steps use our own disease-area rates, against a BIO chain built from BIO's rates. A row is `reliable` only if our rate is within five points of BIO's at the pending step and every later step, which leaves 263 rows. A drug can appear at more than one step. Phase 1 performs worse than BIO by area; Phase 3 has a better point estimate but its confidence interval includes no improvement. Divergences at those steps are exploratory and should not be read as mispricing.
 
-Using our Phase 3 → approval area rate as well, the chained values are $113.0M for givastomig (reliable) and $149.0M for lutikizumab (not reliable: our autoimmune Phase 3 → approval or Phase 2 → 3 rate is more than five points from BIO).
+Using our Phase 3 → approval area rate as well, the chained values are $114.0M for givastomig (reliable) and $127.0M for lutikizumab (not reliable: our autoimmune Phase 3 → approval or Phase 2 → 3 rate is more than five points from BIO).
 
 The program-level records are in the [watchlist](output/model/watchlist_phase2_to_phase3.csv) and [valuation examples](output/model/rnpv_illustration.csv).
 
@@ -66,7 +70,8 @@ The program-level records are in the [watchlist](output/model/watchlist_phase2_t
 | `LABEL_RULES.md` | Label rules and open decisions |
 | `output/labels/` | Label table (`transitions.csv`), drug IDs per trial (`trial_drugs.csv`), comparison tables and `summary.json` |
 | `build_features.py` | Trial-design, endpoint and biomarker features from AACT |
-| `build_model.py` | Trains and evaluates one model per transition |
+| `build_model.py` | Trains and evaluates one model per transition (`--feature-set safe` default) |
+| `build_audit.py` | Decomposes the Phase 2 → 3 edge: base-rate artifact vs per-drug skill, feature-set ablations, 7-year window check |
 | `build_watchlist.py` | Scores pending programs at all three steps and chains them to approval |
 | `build_rnpv.py` | Illustrative rNPV swap on two real pending programs |
 | `build_designations.py` | FDA orphan designations (OOPD), cached in `external/fda_orphan/` |
@@ -98,8 +103,10 @@ pip install -r requirements.txt
 python3 build_labels.py        # builds output/labels/ (~30 s)
 python3 build_features.py      # builds output/model/trial_design_features.csv
 python3 build_designations.py  # FDA orphan designations (skip if CSV already present)
-python3 build_model.py         # trains all three models and writes results and calibration plots
+python3 build_model.py         # trains all three models (safe feature set) and writes results and calibration plots
 python3 build_model.py --model logistic --out-dir output/model/logistic_baseline
+python3 build_model.py --feature-set full --out-dir output/model/full_features
+python3 build_audit.py         # decomposition of the Phase 2 -> 3 result: audit tables and figure
 python3 build_watchlist.py     # scores pending programs, writes watchlist_phase2_to_phase3.csv and watchlist_all_transitions.csv
 python3 build_rnpv.py          # rNPV illustration, writes output/model/rnpv_illustration.csv
 python3 -m pytest              # tests (no data needed)

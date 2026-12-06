@@ -1,0 +1,4 @@
+predictor,brier,diff_vs_BIO by area,ci_low_vs_BIO by area,ci_high_vs_BIO by area,diff_vs_train-years area rate,ci_low_vs_train-years area rate,ci_high_vs_train-years area rate
+constant at train base rate,0.213,-0.0071,-0.0129,-0.0016,-0.0031,-0.009,0.0025
+entry-time-safe features / lightgbm,0.2119,-0.0083,-0.0152,-0.0018,-0.0042,-0.0097,0.0009
+full feature set / lightgbm,0.21,-0.0102,-0.0167,-0.0041,-0.0062,-0.0115,-0.0009

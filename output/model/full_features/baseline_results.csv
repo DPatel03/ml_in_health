@@ -1,0 +1,10 @@
+transition,model,features,n_train,n_test,train_years,test_years,train_rate,test_rate,model_brier,model_log_loss,benchmark,benchmark_brier,benchmark_log_loss,skill,model_minus_benchmark,ci_low,ci_high
+phase1_to_phase2,lightgbm,full,426,440,2005-2010,2016-2021,0.5446,0.4705,0.2552,0.7041,BIO by area,0.2456,0.6841,-0.0391,0.0096,0.0011,0.0182
+phase1_to_phase2,lightgbm,full,426,440,2005-2010,2016-2021,0.5446,0.4705,0.2552,0.7041,BIO flat rate,0.2516,0.6963,-0.0146,0.0037,-0.003,0.0102
+phase1_to_phase2,lightgbm,full,426,440,2005-2010,2016-2021,0.5446,0.4705,0.2552,0.7041,train-years area rate,0.2599,0.7391,0.018,-0.0047,-0.0158,0.0056
+phase2_to_phase3,lightgbm,full,1011,1100,2005-2010,2016-2021,0.2226,0.2264,0.1742,0.5322,BIO by area,0.1892,0.5672,0.0793,-0.015,-0.0209,-0.0092
+phase2_to_phase3,lightgbm,full,1011,1100,2005-2010,2016-2021,0.2226,0.2264,0.1742,0.5322,BIO flat rate,0.179,0.5449,0.0271,-0.0049,-0.0086,-0.0013
+phase2_to_phase3,lightgbm,full,1011,1100,2005-2010,2016-2021,0.2226,0.2264,0.1742,0.5322,train-years area rate,0.1769,0.5414,0.0153,-0.0027,-0.0055,0.0002
+phase3_to_approval,lightgbm,full,207,261,2005-2008,2016-2019,0.3575,0.4138,0.2439,0.6814,BIO by area,0.2552,0.7047,0.044,-0.0112,-0.0323,0.0096
+phase3_to_approval,lightgbm,full,207,261,2005-2008,2016-2019,0.3575,0.4138,0.2439,0.6814,BIO flat rate,0.2546,0.7024,0.042,-0.0107,-0.0293,0.0087
+phase3_to_approval,lightgbm,full,207,261,2005-2008,2016-2019,0.3575,0.4138,0.2439,0.6814,train-years area rate,0.2443,0.8091,0.0014,-0.0003,-0.0211,0.0184

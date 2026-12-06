@@ -214,6 +214,40 @@ def test_biomarker_selection_reads_inclusion_criteria_only(criteria, expected):
     assert is_biomarker_selected(criteria) is expected
 
 
+def test_safe_feature_set_contains_no_snapshot_text_or_design_fields():
+    snapshot_fields = {"number_of_arms", "biomarker_selected", "allocation", "intervention_model",
+                       "masking", "primary_purpose", "primary_endpoint_type"}
+    safe_numeric, safe_categorical = bm.FEATURE_SETS["safe"]
+    assert not snapshot_fields & set(safe_numeric + safe_categorical)
+    full_numeric, full_categorical = bm.FEATURE_SETS["full"]
+    assert snapshot_fields <= set(full_numeric + full_categorical)
+
+
+def test_benchmark_log_loss_is_clipped_not_infinite():
+    y = np.array([1.0, 0.0])
+    assert np.isfinite(bm.clipped_log_loss(y, np.array([0.0, 1.0])))
+    assert bm.clipped_log_loss(y, np.array([0.9, 0.1])) == pytest.approx(-np.log(0.9), rel=1e-6)
+
+
+def test_parse_oopd_export_keeps_withdrawn_designations(tmp_path):
+    from build_designations import parse_oopd_export
+
+    raw = tmp_path / "orphan_raw.xls"
+    raw.write_text("""<table>
+        <tr><th>Generic Name</th><th>Trade Name</th><th>Date Designated</th>
+            <th>Date Designation Withdrawn or Revoked</th><th>Orphan Designation Status</th>
+            <th>Orphan Designation</th></tr>
+        <tr><td>drugactive</td><td>Brand A</td><td>01/01/2010</td><td></td>
+            <td>Designated</td><td>rare disease</td></tr>
+        <tr><td>drugwithdrawn</td><td>Brand W</td><td>01/01/2008</td><td>06/01/2012</td>
+            <td>Designated/Designation Withdrawn or Revoked</td><td>other disease</td></tr>
+    </table>""", encoding="utf-8")
+    got = parse_oopd_export(raw)
+    assert sorted(got.generic_name) == ["drugactive", "drugwithdrawn"]
+    withdrawn = got.set_index("generic_name").loc["drugwithdrawn"]
+    assert withdrawn.withdrawn_date == D("2012-06-01")
+
+
 def test_orphan_designation_requires_date_before_entry():
     from build_designations import orphan_at_entry
 

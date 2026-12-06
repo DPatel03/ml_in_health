@@ -6,21 +6,25 @@ Test whether trial-specific probability estimates improve on fixed BIO industry 
 
 ## Implementation
 
-AACT trial records are joined with ChEMBL drug identities and Drugs@FDA approval records. Eligible programs receive five-year transition labels, or seven years for approval. Separate LightGBM models use trial design, disease area, sponsor history, endpoint and biomarker heuristics, dated orphan designations, and recorded prior-phase history. Logistic regression provides an interpretable comparison.
+AACT trial records are joined with ChEMBL drug identities and Drugs@FDA approval records. Eligible programs receive five-year transition labels, or seven years for approval. Separate LightGBM models use only entry-time-verifiable features: disease area, sponsor history, dated orphan designations, and recorded prior-phase history. Snapshot-based trial-design, endpoint, and biomarker fields are excluded from the default models (they add no measurable skill and sponsors can amend them after a trial starts); a full-feature comparison is kept alongside. Logistic regression provides an interpretable comparison with identical recalibration.
 
 Training outcomes must have fully closed before 2016. Within each transition, a drug cannot occur in both training and testing. Calibration uses grouped out-of-fold training predictions; uncertainty uses bootstrap samples of whole drugs.
 
 ## Reproduced results
 
-Lower Brier scores are better. Confidence intervals describe model minus BIO error; an interval crossing zero does not establish an improvement.
+Lower Brier scores are better. Confidence intervals describe model minus BIO error; an interval crossing zero does not establish an improvement. Models use the entry-time-safe feature set; both families receive the same recalibration.
 
-| Transition | LightGBM | Logistic | BIO by area | Difference, 95% interval |
+| Transition | LightGBM | Logistic | BIO by area | LightGBM difference, 95% interval |
 |---|---:|---:|---:|---|
-| phase1_to_phase2 | 0.2552 | 0.2930 | 0.2456 | +0.0096 [+0.0011, +0.0182] |
-| phase2_to_phase3 | 0.1742 | 0.1811 | 0.1892 | -0.0150 [-0.0209, -0.0092] |
-| phase3_to_approval | 0.2439 | 0.2468 | 0.2552 | -0.0112 [-0.0323, +0.0096] |
+| phase1_to_phase2 | 0.2596 | 0.2495 | 0.2456 | +0.0140 [+0.0069, +0.0210] |
+| phase2_to_phase3 | 0.1738 | 0.1738 | 0.1892 | -0.0153 [-0.0213, -0.0093] |
+| phase3_to_approval | 0.2436 | 0.2298 | 0.2552 | -0.0116 [-0.0332, +0.0097] |
 
-Phase 2 provides the clearest improvement over BIO. Its advantage over our own training-period disease-area rates is less certain. Phase 1 does not outperform BIO; Phase 3 improves the point estimate but its uncertainty interval crosses zero. The hypothesis is therefore supported only partially, not across every phase.
+Phase 2 provides the clearest improvement over BIO. Phase 1 does not outperform BIO; Phase 3 improves the point estimate (significantly so for the logistic variant), but the small sample and the family's post-hoc selection argue against claiming it. The hypothesis is therefore supported only partially, not across every phase.
+
+## Audit: what the Phase 2 edge actually is
+
+`build_audit.py` decomposes the headline comparison. The five-year registered-trial label has a lower base rate (22.4%) than BIO's definition measures (28.9%), so a constant prediction at the training base rate already beats BIO by area by -0.0141 of the headline -0.0153 — most of the "beats BIO" margin is definitional, not predictive. The defended claim is the margin over our own-label disease-area rates: -0.0030 (95% interval -0.0057 to -0.0003), consistent in direction across both model families and both feature sets, and robust to excluding the artifact-prone "Others" area. A seven-year-window rerun, where the label's base rate matches BIO's, still beats BIO by area significantly. Snapshot-only features score exactly at the constant — the model's skill lives entirely in sponsor track record, prior-phase history, orphan designation, and disease area, which is why the leakage-prone snapshot fields are excluded by default.
 
 ## Application outputs
 
@@ -30,7 +34,7 @@ Valuation examples are in `output/model/rnpv_illustration.csv`. They apply proba
 
 ## Verification
 
-100 automated tests pass. Rebuilt the feature table, all LightGBM and logistic models, calibration plots, stage and chained watchlists, and valuation examples. Regression tests cover optional biomarker mentions, alternate exclusion headers, multiple orphan designations, and withdrawal dates. Result CSVs include both Brier score and log loss.
+92 automated tests pass. Rebuilt all LightGBM and logistic models, calibration plots, audit tables, stage and chained watchlists, and valuation examples. Regression tests cover optional biomarker mentions, alternate exclusion headers, multiple orphan designations, withdrawal dates (including withdrawn-status OOPD rows), the safe feature set's exclusion of snapshot fields, and clipped benchmark log loss. Result CSVs include both Brier score and log loss; benchmark log loss is clipped the same way the model's is, so a 0%-rate training area can no longer make that column infinite.
 
 ## Limitations and next steps
 

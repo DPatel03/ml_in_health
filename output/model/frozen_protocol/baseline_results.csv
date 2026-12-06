@@ -1,0 +1,10 @@
+transition,model,features,protocol,pooled,n_train,n_test,train_years,test_years,train_rate,test_rate,model_brier,model_log_loss,benchmark,benchmark_brier,benchmark_log_loss,skill,model_minus_benchmark,ci_low,ci_high
+phase1_to_phase2,logistic,safe,frozen,True,387,436,2005-2010,2016-2021,0.5633,0.4702,0.2516,0.6963,BIO by area,0.2461,0.6851,-0.0222,0.0055,-0.0004,0.0108
+phase1_to_phase2,logistic,safe,frozen,True,387,436,2005-2010,2016-2021,0.5633,0.4702,0.2516,0.6963,BIO flat rate,0.2516,0.6963,0.0002,-0.0,-0.0036,0.0034
+phase1_to_phase2,logistic,safe,frozen,True,387,436,2005-2010,2016-2021,0.5633,0.4702,0.2516,0.6963,train-years area rate,0.2637,0.7721,0.0459,-0.0121,-0.0206,-0.0034
+phase2_to_phase3,logistic,safe,frozen,True,973,1081,2005-2010,2016-2021,0.2282,0.2239,0.1739,0.5326,BIO by area,0.188,0.5647,0.0753,-0.0142,-0.0206,-0.0079
+phase2_to_phase3,logistic,safe,frozen,True,973,1081,2005-2010,2016-2021,0.2282,0.2239,0.1739,0.5326,BIO flat rate,0.178,0.5426,0.0232,-0.0041,-0.0091,0.001
+phase2_to_phase3,logistic,safe,frozen,True,973,1081,2005-2010,2016-2021,0.2282,0.2239,0.1739,0.5326,train-years area rate,0.1754,0.5859,0.0087,-0.0015,-0.005,0.0023
+phase3_to_approval,logistic,safe,frozen,True,201,256,2005-2008,2016-2019,0.3582,0.4062,0.2509,0.7062,BIO by area,0.2555,0.7054,0.0179,-0.0046,-0.0332,0.0265
+phase3_to_approval,logistic,safe,frozen,True,201,256,2005-2008,2016-2019,0.3582,0.4062,0.2509,0.7062,BIO flat rate,0.255,0.7032,0.016,-0.0041,-0.0326,0.0251
+phase3_to_approval,logistic,safe,frozen,True,201,256,2005-2008,2016-2019,0.3582,0.4062,0.2509,0.7062,train-years area rate,0.2433,0.8103,-0.0314,0.0076,-0.0186,0.0328

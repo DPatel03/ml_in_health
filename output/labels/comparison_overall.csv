@@ -1,10 +1,10 @@
 transition,n,our_rate,bio_rate,bio_n,gap_pct_points,subset
-phase1_to_phase2,1248,0.513,0.52,4414,-0.7,"v1 label set (identified drug, US site)"
-phase2_to_phase3,3087,0.224,0.289,4933,-6.5,"v1 label set (identified drug, US site)"
-phase3_to_approval,830,0.41,0.524,1928,-11.4,"v1 label set (identified drug, US site)"
-phase1_to_phase2,2402,0.543,0.52,4414,2.3,"identified drugs, any country"
-phase2_to_phase3,4669,0.218,0.289,4933,-7.1,"identified drugs, any country"
-phase3_to_approval,1217,0.348,0.524,1928,-17.6,"identified drugs, any country"
-phase1_to_phase2,9347,0.226,0.52,4414,-29.4,all industry drugs
-phase2_to_phase3,10276,0.124,0.289,4933,-16.5,all industry drugs
-phase3_to_approval,3809,0.111,0.524,1928,-41.3,all industry drugs
+phase1_to_phase2,1247,0.513,0.52,4414,-0.7,"v1 label set (identified drug, US site)"
+phase2_to_phase3,3059,0.226,0.289,4933,-6.3,"v1 label set (identified drug, US site)"
+phase3_to_approval,829,0.407,0.524,1928,-11.7,"v1 label set (identified drug, US site)"
+phase1_to_phase2,2405,0.546,0.52,4414,2.6,"identified drugs, any country"
+phase2_to_phase3,4631,0.219,0.289,4933,-7.0,"identified drugs, any country"
+phase3_to_approval,1217,0.344,0.524,1928,-17.9,"identified drugs, any country"
+phase1_to_phase2,9418,0.225,0.52,4414,-29.5,all industry drugs
+phase2_to_phase3,10310,0.123,0.289,4933,-16.6,all industry drugs
+phase3_to_approval,3862,0.108,0.524,1928,-41.5,all industry drugs
